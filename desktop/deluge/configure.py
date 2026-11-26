@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 
-def update(path, change):
-    header = {"file": 1, "format": 1}
+def update(path, change, file_version=1):
+    header = {"file": file_version, "format": 1}
     settings = {}
     if path.exists():
         decoder = json.JSONDecoder()
@@ -51,8 +51,32 @@ def trackers(settings):
     settings.setdefault("trackers", [])
 
 
+def thin_client(directory):
+    # A dedicated localhost entry leaves any saved remote connections intact.
+    host_id = "local-deluged"
+
+    def host(settings):
+        hosts = settings.setdefault("hosts", [])
+        if not any(entry[0] == host_id for entry in hosts):
+            hosts.append([host_id, "127.0.0.1", 58846, "", ""])
+
+    def gui(settings):
+        settings.update(
+            standalone=False,
+            autoconnect=True,
+            autoconnect_host_id=host_id,
+            autostart_localhost=False,
+            show_connection_manager_on_start=False,
+        )
+
+    update(directory / "hostlist.conf", host, file_version=3)
+    update(directory / "gtk3ui.conf", gui)
+
+
 if __name__ == "__main__":
     directory = Path(sys.argv[1])
     directory.mkdir(parents=True, exist_ok=True)
     update(directory / "defaulttrackers.conf", trackers)
     update(directory / "core.conf", enable)
+    if "--thin-client" in sys.argv[2:]:
+        thin_client(directory)

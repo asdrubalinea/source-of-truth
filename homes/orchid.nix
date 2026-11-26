@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   inputs,
@@ -133,6 +134,21 @@ in {
       Service.RestartSec = 2;
     }))
     {wlsunset.Service.Restart = lib.mkForce "always";}
+    {
+      # Linger is already enabled in hosts/orchid/system/t3code.nix.
+      # Same UID and config as the GUI: torrent state and paths stay intact.
+      deluged = {
+        Unit.Description = "Deluge download daemon";
+        Service = {
+          ExecStart = "${pkgs.deluge}/bin/deluged --do-not-daemonize --config ${config.xdg.configHome}/deluge --ui-interface 127.0.0.1 --port 58846";
+          Restart = "on-failure";
+          RestartSec = 5;
+          TimeoutStopSec = 120;
+          UMask = "0077";
+        };
+        Install.WantedBy = ["default.target"];
+      };
+    }
   ];
 
   # Let Home Manager install and manage itself.
