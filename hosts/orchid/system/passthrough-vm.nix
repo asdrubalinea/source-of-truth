@@ -53,7 +53,14 @@
   # lifetime it also trades its power saving for the guest's latency: every
   # core's EPP to `performance` (amd_pstate boosts without hesitating) and
   # PCIe ASPM off, so the links to the GPU and the USB controller never nap.
-  # The values found at start are put back at release.
+  # It also gives up the ZFS ARC: the cap drops to just above the ARC's floor
+  # and the caches are dropped before QEMU starts, so VFIO can pin the guest's
+  # RAM without the kernel clawing it back from a full ARC mid-start. Without
+  # this a 48 GiB guest started after days of uptime (cachyos, 2026-11-25)
+  # thrashed the host until it dropped off the network. Memory is then
+  # compacted for the guest's huge pages, and the start is refused if there
+  # is still no room for the guest plus 2 GiB. The values found at start are
+  # put back at release.
   hook = name:
     pkgs.writeShellScript "${name}-gpu" ''
       set -euo pipefail
@@ -62,6 +69,7 @@
       slices="system.slice user.slice init.scope"
       saved=/run/${name}-host-tuning
       aspm=/sys/module/pcie_aspm/parameters/policy
+      arcmax=/sys/module/zfs/parameters/zfs_arc_max
       epp() { for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do echo "$1" >"$f"; done; }
 
       case "$2/$3" in
@@ -88,20 +96,46 @@
           # Saved before anything changes and only once the start is going
           # ahead: a refused start still gets a release, which then finds
           # nothing to restore (and leaves a running guest's CPUs alone).
+          # The memory check below is the one refusal that comes after this,
+          # so its release puts everything back.
           {
             cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
             sed 's/.*\[\(.*\)\].*/\1/' $aspm
+            cat $arcmax
           } >$saved
           for s in $slices; do $systemctl set-property --runtime "$s" AllowedCPUs=${hostCpus}; done
           epp performance
           echo performance >$aspm || echo "${name}: could not switch PCIe ASPM off" >&2
+          # ZFS ignores a cap at or below the ARC's floor (c_min), hence +256 MiB.
+          arcmin=$(${pkgs.gawk}/bin/awk '$1 == "c_min" {print $3}' /proc/spl/kstat/zfs/arcstats)
+          echo $((arcmin + 268435456)) >$arcmax
+          sync
+          echo 3 >/proc/sys/vm/drop_caches
+          # Defragmented, so the guest's RAM comes as 2 MiB THP pages.
+          echo 1 >/proc/sys/vm/compact_memory
+          # VFIO pins all of the guest's RAM at start; without room for it plus
+          # 2 GiB the host swaps itself unreachable. libvirt passes the domain
+          # XML on stdin, with the memory in KiB. Given a few seconds, since
+          # the ARC hands its memory back over a moment.
+          need=$(( $(sed -n "s|.*<memory unit='KiB'>\([0-9]*\)</memory>.*|\1|p") + 2097152 ))
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            avail=$(${pkgs.gawk}/bin/awk '$1 == "MemAvailable:" {print $2}' /proc/meminfo)
+            [ "$avail" -ge "$need" ] && break
+            sleep 1
+          done
+          if [ "$avail" -lt "$need" ]; then
+            echo "${name}: only $((avail / 1048576)) GiB free with the ARC shrunk, the guest needs $((need / 1048576)) GiB; refusing to start (see what holds memory or swap)" >&2
+            exit 1
+          fi
           ;;
         release/end)
           if [ -r $saved ]; then
             for s in $slices; do $systemctl set-property --runtime "$s" AllowedCPUs=${allCpus}; done
-            { read -r was_epp; read -r was_aspm; } <$saved
+            # was_arc is missing from a file saved before the ARC was handled.
+            { read -r was_epp; read -r was_aspm; read -r was_arc || true; } <$saved
             epp "$was_epp"
             echo "$was_aspm" >$aspm || true
+            echo "$was_arc" >$arcmax || true
             rm -f $saved
           fi
           # By release libvirt has handed the card back to amdgpu; lactd
