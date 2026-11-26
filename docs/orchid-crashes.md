@@ -367,7 +367,16 @@ errors, and there were no kernel errors.
 | **Delta** | **27.4 °C** | 20–32. The 15-min block averages stay at 27.0–27.8 for the whole 3 h |
 | VRAM | 92.2 °C | max 94 |
 | Core / memory clock | 3205 / 1258 MHz | |
-| GPU fans | ~2380 rpm | |
+| GPU fans | ~2380 rpm, PWM 47 % | 74 % of the 3200 rpm maximum |
+
+The fans run on the card's own firmware control (LACT's `fan_control_enabled: false`), which
+holds a target temperature (`gpu_od/fan_ctrl/fan_target_temperature` = 70 °C; the edge sat at
+68) and spins no faster than it needs to, up to the 3200 rpm acoustic limit. PWM 47 % already
+gives 74 % of maximum rpm, because rpm does not rise in step with PWM. Faster fans would lower edge and
+junction together and leave the delta about the same: the delta is the drop from the die's
+hottest point through the silicon and paste into the cooler, and is set by power. Lowering
+the target or a LACT fan curve would buy a few °C at the cost of noise, but no performance,
+since the card is power-limited, not temperature-limited.
 
 The delta held steady for the whole run and barely moves with power: the 10 s samples
 binned by power give 26.8–28.3 °C from 225 to 374 W.
