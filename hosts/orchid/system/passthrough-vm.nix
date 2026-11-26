@@ -2,9 +2,9 @@
 # the chipset USB controller, the CPU split, the libvirt hook that clears the
 # way for them and the greeter session that starts one. A plain function, not
 # a module: `import ./passthrough-vm.nix {inherit config lib pkgs;}`. Used by
-# ./gaming-vm.nix (win11) and ./bsd-vms.nix (openbsd, freebsd). All pass the
-# same card and controller, so only one of them runs at a time; the hook
-# refuses the second.
+# ./gaming-vm.nix (win11), ./bsd-vms.nix (openbsd, freebsd) and
+# ./cachyos-vm.nix (cachyos). All pass the same card and controller, so only
+# one of them runs at a time; the hook refuses the second.
 {
   config,
   lib,

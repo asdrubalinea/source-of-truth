@@ -29,6 +29,7 @@
       ./system/gaming-vm.nix
       ./system/bsd-vms.nix
       ./system/win7-vm.nix
+      ./system/cachyos-vm.nix
       ./system/session.nix
 
       # User accounts
