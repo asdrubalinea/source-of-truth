@@ -8,9 +8,9 @@
   inherit (pt) guestCores guestThreads;
   name = "win11";
   dir = "/var/lib/vms/${name}";
-  disk = "${dir}/disk.raw";
-  # Sparse, so only what Windows writes takes space on rpool.
-  diskSize = "1T";
+  # The whole spare 500 GB Crucial, given to the guest as a block device
+  # (moved off a sparse file on rpool 2026-11-23; see docs/gaming-vm.md).
+  disk = "/dev/disk/by-id/nvme-CT500P5PSSD8_2316407C5E2F";
   installIso = "/var/lib/vms/iso/win11.iso";
   unattendIso = "${dir}/unattend.iso";
   passwordFile = "/persist/secrets/${name}/password";
@@ -54,8 +54,8 @@
            uuid fails ("already exists with uuid"). Windows also ties
            activation and its network profile to them. -->
       <uuid>09b18a5b-d0e2-4f8d-a52a-b857fc0f4c82</uuid>
-      <memory unit='GiB'>32</memory>
-      <currentMemory unit='GiB'>32</currentMemory>
+      <memory unit='GiB'>48</memory>
+      <currentMemory unit='GiB'>48</currentMemory>
       <vcpu placement='static'>${toString guestThreads}</vcpu>
       <iothreads>1</iothreads>
     ${pt.cputune}
@@ -136,9 +136,9 @@
         <suspend-to-disk enabled='no'/>
       </pm>
       <devices>
-        <disk type='file' device='disk'>
+        <disk type='block' device='disk'>
           <driver name='qemu' type='raw' cache='none' io='io_uring' discard='unmap' iothread='1'/>
-          <source file='${disk}'/>
+          <source dev='${disk}'/>
           <target dev='vda' bus='virtio'/>
           <boot order='1'/>
         </disk>
@@ -175,6 +175,16 @@
         </interface>
     ${gpuDevs}
     ${pt.usbDevs}
+        <!-- The 2 TB SanDisk Portable SSD (once tempest's secondary backup
+             pool), Windows' storage disk. It hangs off the CPU's USB
+             controller, not the chipset one above, so it goes over on its
+             own; optional, so the VM starts without it. -->
+        <hostdev mode='subsystem' type='usb' managed='yes'>
+          <source startupPolicy='optional'>
+            <vendor id='0x0781'/>
+            <product id='0x55bb'/>
+          </source>
+        </hostdev>
         <!-- QEMU guest agent (from virtio-win-guest-tools): its first answer
              tells win11-install that first logon has run. -->
         <channel type='unix'>
@@ -230,6 +240,7 @@
       xorriso
       coreutils
       gawk
+      util-linux
     ];
     text = ''
       die() { echo "${name}-install: $*" >&2; exit 1; }
@@ -246,8 +257,9 @@
       [ -f ${installIso} ] || die "no Windows ISO at ${installIso}"
       [ -s ${passwordFile} ] || die "put the Windows account password in ${passwordFile} (root, 0600)"
 
-      # A sparse file reads as a few KiB until something writes to it.
-      if [ -e ${disk} ] && [ "$(du -k ${disk} | cut -f1)" -gt 1024 ]; then
+      [ -b ${disk} ] || die "no disk at ${disk}"
+      # blkid -p succeeds once the disk has a partition table or filesystem.
+      if blkid -p ${disk} >/dev/null 2>&1; then
         [ "$wipe" = 1 ] || die "${disk} already holds data; rerun with --wipe to erase it and reinstall"
       fi
       if [ "$(virsh domstate ${name})" != "shut off" ]; then
@@ -259,8 +271,7 @@
       # version (or virt-manager) left behind.
       systemctl restart ${name}-define.service
 
-      rm -f ${disk}
-      truncate -s ${diskSize} ${disk}
+      blkdiscard -f ${disk}
 
       tmp=$(mktemp -d)
       trap 'rm -rf "$tmp"' EXIT
@@ -325,18 +336,16 @@ in {
   # Tuned for the guest at the host's expense, since with passthrough the host
   # can do nothing else meanwhile; docs/gaming-vm.md has the list. Left out on
   # purpose:
-  # - 1 GiB hugepages. THP is `always` here and VFIO faults all 32 GiB in at
+  # - 1 GiB hugepages. THP is `always` here and VFIO faults all 48 GiB in at
   #   start, so the guest is on 2 MiB pages already; a 1 GiB pool would have
-  #   to be reserved at boot (32 GiB the desktop never gets back) or carved
+  #   to be reserved at boot (48 GiB the desktop never gets back) or carved
   #   out at start (fails once memory is fragmented), for a gain of a percent
   #   or two at most.
   # - Moving kernel threads, workqueues and IRQs off the guest cores. The
-  #   disk path (ZFS taskqs, dm-crypt's kcryptd) would then decrypt and
-  #   decompress every game asset on cpus 0 and 8 alone, and the GPU's
-  #   interrupts are better left where AVIC can deliver them.
-  # - sync=disabled on the dataset: faster writes, but a host crash could
-  #   leave NTFS inconsistent.
-  # 32 GiB guest + 16 GiB ARC cap leaves the host 16 GiB.
+  #   NVMe's completion IRQs would then all land on cpus 0 and 8, and the
+  #   GPU's interrupts are better left where AVIC can deliver them.
+  # 48 GiB guest leaves the host ~13 GiB of the 61 it sees: the hook shrinks
+  # the ARC to ~2 GiB before the start, and stops llama-cpp.
   #
   # The VNC display + emulated VGA exist only with passthrough off (`console`
   # above). Reach them from tempest with virt-manager on

@@ -11,12 +11,12 @@ edited in virt-manager is lost: change the nix file instead.
 |---|---|
 | CPU | 7 cores / 14 threads (host cores 1–7), `host-passthrough`, L3 passed through, no AMD-V (so no VBS) |
 | Host keeps | core 0: QEMU's emulator thread on cpu 0, the disk iothread on cpu 8, everything else on both |
-| RAM | 32 GiB, pinned for the VM's lifetime (VFIO) |
-| Disk | 1 TiB sparse raw file, `/var/lib/vms/win11/disk.raw` on `rpool/vms/win11`, virtio-blk from the first boot |
+| RAM | 48 GiB, pinned for the VM's lifetime (VFIO); the hook shrinks the ARC to ~2 GiB first so the host can spare it |
+| Disk | the whole 500 GB Crucial P5 Plus (`nvme1n1`, `/dev/disk/by-id/nvme-CT500P5PSSD8_2316407C5E2F`) as a block device, virtio-blk from the first boot. Until 2026-11-23 it was a 1 TiB sparse `disk.raw` on `rpool/vms/win11`; that was shrunk with `ntfsresize` and copied over. The old image and its `@pre-ssd` snapshot have since been deleted, so `rpool/vms/win11` is empty and there is no copy of Windows outside the Crucial. No ZFS snapshots, compression or LUKS on this disk any more |
 | GPU | `03:00.0` + `03:00.1`, handed over from amdgpu on start and given back on stop |
 | Firmware | OVMF with Secure Boot available (no Microsoft keys enrolled), swtpm TPM 2.0 |
 | Network | libvirt `default` NAT (`virbr0`, 192.168.122.0/24) |
-| USB | the chipset USB controller `1022:43f7`, `0e:00.0` today (KBDFans Agar Mini, Logitech receiver, TP-Link Bluetooth): the guest's while it runs |
+| USB | the chipset USB controller `1022:43f7`, `0e:00.0` today (KBDFans Agar Mini, Logitech receiver, TP-Link Bluetooth): the guest's while it runs; plus, as a single USB device, the 2 TB SanDisk Portable SSD `0781:55bb` (on the CPU's controller), if plugged in |
 
 ## How the GPU moves
 
@@ -53,8 +53,13 @@ amdgpu drives it and llama-cpp and LACT work as usual. On `virsh start win11`:
    stops wireplumber, which always holds the audio, before it starts the VM,
    and starts it again when the VM stops.) Then it pins every host slice to CPUs 0 and
    8, and trades the host's power saving for the guest's latency: every
-   core's EPP to `performance`, PCIe ASPM off. The previous values are saved
-   in `/run/win11-host-tuning` and put back when the guest stops.
+   core's EPP to `performance`, PCIe ASPM off, and the ZFS ARC cap dropped
+   to just above its floor with the caches dropped, so the 48 GiB the guest
+   pins is free. Memory is then compacted so the guest gets 2 MiB pages, and
+   if there is still no room for the guest plus 2 GiB the start is refused
+   (the greeter entry shows the free and needed GiB). The previous values are
+   saved in `/run/win11-host-tuning` and put back when the guest stops, or
+   right away if the start was refused.
 2. libvirt (`managed='yes'`) unbinds `03:00.0`/`03:00.1` from
    amdgpu/snd_hda_intel and binds them to vfio-pci.
 
@@ -81,7 +86,7 @@ tuned for the guest at the host's expense:
   SynIC auto-EOI, so KVM's AVIC stays active and interrupts reach the vCPUs
   without a VM exit.
 - **Host power saving off for the VM's lifetime:** EPP `performance`, PCIe
-  ASPM off (the hook).
+  ASPM off, ARC shrunk to ~2 GiB (the hook).
 - **Devices:** a whole USB controller, a virtio-blk disk with its own
   iothread on `io_uring`, multi-queue vhost-net, no emulated VGA (with
   passthrough), no memory balloon, and guest memory on 2 MiB transparent huge
@@ -89,9 +94,8 @@ tuned for the guest at the host's expense:
 - **In Windows:** the High performance power plan (set by the answer file on a
   fresh install).
 
-Left out on purpose (reasons in the nix file): 1 GiB hugepages, moving
-kernel threads and IRQs off the guest cores, and `sync=disabled` on the
-dataset.
+Left out on purpose (reasons in the nix file): 1 GiB hugepages, and moving
+kernel threads and IRQs off the guest cores.
 
 To check from the host while Windows runs: `virsh -c qemu:///system
 qemu-agent-command win11 '{"execute":"guest-info"}'` answers when the agent
@@ -101,7 +105,8 @@ enabled".
 ## One-time setup
 
 ```sh
-# 1. The dataset for the disk (disko only creates it on a fresh install).
+# 1. The dataset for the install's scratch files (unattend.iso); the system
+#    disk itself is the Crucial NVMe. disko only creates it on a fresh install.
 sudo zfs create -o recordsize=64K rpool/vms/win11
 
 # 2. A Windows 11 ISO, under exactly this name. Pro or better: Home cannot host RDP.
@@ -121,14 +126,14 @@ already attached as the second CD drive. Put the ISO in place before running
 
 ```sh
 systemd-ask-password "Windows password:" | sudo install -m 600 /dev/stdin /persist/secrets/win11/password
-sudo win11-install            # add --wipe to erase an existing disk.raw and reinstall
+sudo win11-install            # add --wipe to erase the Crucial NVMe and reinstall
 ```
 
 `win11-install` installs in one pass, straight onto the virtio disk, using
 the same domain as daily use:
 
 1. It re-defines the domain from the repo (`systemctl restart win11-define`)
-   and creates a fresh 1 TiB sparse `disk.raw`.
+   and discards the whole Crucial NVMe (`blkdiscard`).
 2. It builds `unattend.iso`: the answer file with your password filled in,
    plus a `$WinPEDriver$` folder holding the `viostor` (disk) and `NetKVM`
    (network) drivers for Windows 11.
