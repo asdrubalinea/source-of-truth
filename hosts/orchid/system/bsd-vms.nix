@@ -16,6 +16,8 @@
       uuid = "6d1e708b-2c41-4a6b-af8c-cf3ebe4cb7f1";
       mac = "52:54:00:0b:5d:01";
       ip = "192.168.122.10";
+      passthrough = true;
+      share = null;
     }
     {
       name = "freebsd";
@@ -23,6 +25,8 @@
       uuid = "48d5af96-8304-4081-8482-055858a50694";
       mac = "52:54:00:0b:5d:02";
       ip = "192.168.122.11";
+      passthrough = true;
+      share = "/home/irene/share";
     }
   ];
 
@@ -34,6 +38,12 @@
     # Fixed by a DHCP reservation in the define service, so the host always
     # finds the guest here, tailscale or not.
     ip,
+    # false: emulated VGA over VNC, with the card and the USB controller left
+    # to the host, no hook and no greeter entry (it runs beside the desktop).
+    passthrough,
+    # A host folder the guest mounts over 9p as `host` (FreeBSD's p9fs;
+    # OpenBSD has no 9p client), or null.
+    share,
   }: let
     dir = "/var/lib/vms/${name}";
     disk = "${dir}/disk.raw";
@@ -47,6 +57,25 @@
     # for a VMBus), KVM's paravirtual clock instead, a UTC clock, no TPM, no
     # Secure Boot (neither loader is signed), and a serial console for when
     # amdgpu leaves the monitor dark.
+    console =
+      if passthrough
+      then ''
+        ${pt.gpuDevs}
+        ${pt.usbDevs}
+            <video>
+              <model type='none'/>
+            </video>
+      ''
+      else ''
+        <input type='tablet' bus='usb'/>
+        <graphics type='vnc' autoport='yes'>
+          <listen type='address' address='127.0.0.1'/>
+        </graphics>
+        <video>
+          <model type='vga' primary='yes'/>
+        </video>
+      '';
+
     domain = pkgs.writeText "${name}.xml" ''
       <domain type='kvm'>
         <name>${name}</name>
@@ -63,6 +92,9 @@
             <feature enabled='no' name='secure-boot'/>
             <feature enabled='no' name='enrolled-keys'/>
           </firmware>
+          <!-- The host's board and BIOS identity (not its UUID), so the guest
+               sees an ASRock B650 Pro RS, not "QEMU Standard PC". -->
+          <smbios mode='host'/>
         </os>
         <features>
           <acpi/>
@@ -78,7 +110,13 @@
           <maxphysaddr mode='passthrough'/>
           <feature policy='require' name='topoext'/>
         </cpu>
-        <clock offset='utc'/>
+        <clock offset='utc'>
+          <!-- discard turns off KVM's PIT reinjection, which would otherwise
+               inhibit AVIC for the whole VM: interrupts then reach the vCPUs
+               without a VM exit. Both BSDs tick off the local APIC timer. -->
+          <timer name='pit' tickpolicy='discard'/>
+          <timer name='hpet' present='no'/>
+        </clock>
         <on_poweroff>destroy</on_poweroff>
         <on_reboot>restart</on_reboot>
         <on_crash>destroy</on_crash>
@@ -105,9 +143,15 @@
             <mac address='${mac}'/>
             <source network='default'/>
             <model type='virtio'/>
+            <driver name='vhost' queues='4'/>
           </interface>
-      ${pt.gpuDevs}
-      ${pt.usbDevs}
+      ${console}
+      ${lib.optionalString (share != null) ''
+        <filesystem type='mount' accessmode='passthrough'>
+          <source dir='${share}'/>
+          <target dir='host'/>
+        </filesystem>
+      ''}
           <!-- `virsh console ${name}` from the host (over ssh from tempest). -->
           <serial type='pty'>
             <target port='0'/>
@@ -115,9 +159,6 @@
           <console type='pty'>
             <target type='serial' port='0'/>
           </console>
-          <video>
-            <model type='none'/>
-          </video>
           <rng model='virtio'>
             <backend model='random'>/dev/urandom</backend>
           </rng>
@@ -126,7 +167,7 @@
       </domain>
     '';
   in {
-    virtualisation.libvirtd.hooks.qemu."${name}-gpu" = pt.hook name;
+    virtualisation.libvirtd.hooks.qemu = lib.mkIf passthrough {"${name}-gpu" = pt.hook name;};
 
     # Re-defined at boot and on every switch, as win11's. The NVRAM is in
     # /var/lib/libvirt (system/persistence.nix).
@@ -150,9 +191,9 @@
         '';
     };
 
-    services.displayManager.sessionPackages = [(pt.sessionEntry name label)];
+    services.displayManager.sessionPackages = lib.optional passthrough (pt.sessionEntry name label);
 
-    systemd.tmpfiles.rules = ["d ${dir} 0755 root root -"];
+    systemd.tmpfiles.rules = ["d ${dir} 0755 root root -"] ++ lib.optional (share != null) "d ${share} 0755 irene users -";
   };
 in {
   config = lib.mkMerge (map mkVm vms);

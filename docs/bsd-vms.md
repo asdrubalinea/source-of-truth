@@ -12,7 +12,8 @@ GPU hook, CPU pinning, USB lookup and greeter entries are shared with win11 in
 |---|---|---|
 | CPU | 7 cores / 14 threads (host cores 1–7), `host-passthrough` | same |
 | RAM | 16 GiB | 16 GiB |
-| Disk | `/var/lib/vms/openbsd/disk.raw`, 256 GiB sparse, `sd0` | `/var/lib/vms/freebsd/disk.raw`, 256 GiB sparse, `vtbd0` |
+| Disk | `/var/lib/vms/openbsd/disk.raw`, 256 GiB sparse, `sd0` | `/var/lib/vms/freebsd/disk.raw` on its own `rpool/vms/freebsd` (64K records, as win11's), 256 GiB sparse, `vtbd0` |
+| Shared folder | none (no 9p client) | the host's `/home/irene/share`, at the same path in the guest |
 | Installer | `/var/lib/vms/iso/openbsd.iso` | `/var/lib/vms/iso/freebsd.iso` |
 | Network | `vio0`, always `192.168.122.10` | `vtnet0`, always `192.168.122.11` |
 | Greeter entry | OpenBSD | FreeBSD |
@@ -29,13 +30,21 @@ Put the installer ISO in place under exactly the name in the table, then
 empty, so OVMF boots the CD; the installer comes up on the monitor (EFI
 framebuffer) and the keyboard is already the guest's.
 
+**Without the card:** `passthrough = false` on a VM in `bsd-vms.nix` gives it
+an emulated VGA over VNC instead, leaving the card and the USB controller to
+the host. It then has no greeter entry and runs beside the desktop:
+`virsh -c qemu:///system start <name>` and virt-manager. Good for installing
+packages; Wayland itself needs the card (no DRM driver for the emulated VGA),
+though a compositor runs nested in X for a first look.
+
 The installer ISO can stay where it is afterwards: the disk boots first.
 Delete it when you no longer need it.
 
 **Filesystem:** the guest's disk is a file on the host's ZFS-on-LUKS pool,
 so pick the plain filesystem (FFS on OpenBSD, UFS on FreeBSD), not ZFS, and
 no disk encryption. Snapshot from the host instead, with the VM off:
-`sudo zfs snapshot rpool/vms@before-upgrade`.
+`sudo zfs snapshot rpool/vms@before-upgrade` (FreeBSD alone:
+`rpool/vms/freebsd@before-upgrade`).
 
 ## OpenBSD
 
@@ -81,6 +90,18 @@ Installer (bsdinstall): partitioning **Auto (UFS)**, GPT, on `vtbd0`;
 network `vtnet0` with DHCP; enable `sshd`; add `irene` to the `wheel` and
 `video` groups.
 
+Set up without the card (15.1): pkg on the `latest` branch
+(`/usr/local/etc/pkg/repos/FreeBSD.conf` pointing `FreeBSD-ports` at
+`latest` and `FreeBSD-ports-kmods` at `kmods_latest_1`), which carries mango
+0.18, the host's version, so the ember config needs no keyword renames.
+`fwget` only sees a card that is there, so the 9070 XT's firmware goes in by
+name: `gpu-firmware-amd-kmod-{gc-12-0-1,psp-14-0-3,smu-14-0-3,sdma-7-0-1,dcn-4-0-1,vcn-5-0-0}`
+beside `drm-612-kmod` (not `drm-latest-kmod`, which panicked on `kldload amdgpu`
+with an RX 9070, and with Mesa 26.2 or newer: older Mesa says "unknown gfx version: 12.0";
+freebsd/drm-kmod#462). Claude Code has no FreeBSD build, but its
+`@anthropic-ai/claude-code-linux-x64` binary runs under the Linux ABI
+(`linux_enable=YES`, `linux_base-rl9`).
+
 After the first boot, as root, the graphics driver and its firmware:
 
 ```sh
@@ -106,6 +127,38 @@ pkg install tailscale && sysrc tailscaled_enable=YES && service tailscaled start
 # "onifconsole" to "on".
 ```
 
+Daily-use tuning, done 2026-11-29 (from the VNC variant, over ssh):
+
+```sh
+sysrc -f /boot/loader.conf autoboot_delay=2   # the loader menu waits 2 s, not 10
+# Same uid as on the host, so files in the shared folder are yours on both sides
+pw usermod irene -u 1000 && find / -xdev -user 1001 -exec chown -h 1000 {} +
+install -d -o irene -g irene /home/irene/share
+# The share, from /etc/rc.local, not fstab: a p9fs line in fstab stops 15.x
+# short of multi-user (FreeBSD bug 295422).
+echo 'kldload -n virtio_p9fs && mount -t p9fs host /home/irene/share' >>/etc/rc.local
+```
+
+The domain copies the host's SMBIOS (`<smbios mode='host'/>`), so the guest
+sees the ASRock board, not QEMU. FreeBSD's neofetch (hyfetch's backend)
+reads the model from `smbios.system.version`, which ASRock left as "Default
+string", so `~/.config/neofetch/config.conf` overrides it to show what Linux
+shows:
+
+```sh
+get_model() { model=$(kenv -q smbios.system.product); }
+```
+
+TRIM, so what the guest deletes is freed on the host too (bsdinstall's
+Auto UFS leaves it off). tunefs needs the root read-only, so once, from
+single-user: `nextboot -k kernel -o "-s"`, reboot, then on `virsh console`
+(the single-user shell is on the serial line): `tunefs -t enable /`, `reboot`.
+The `console` line in `/etc/ttys` is `insecure`, so single-user asks for the
+root password.
+
+Files the guest creates in the share come out as `irene:root` on the host:
+p9fs sends the user but not the group.
+
 ## Use
 
 - **Start:** the greeter entry, as for Windows 11.
@@ -126,6 +179,8 @@ pkg install tailscale && sysrc tailscaled_enable=YES && service tailscaled start
   the host can fix it if the driver does not attach.
 - The TP-Link Bluetooth adapter goes to the guest with the controller.
   OpenBSD has no Bluetooth stack; on FreeBSD it may or may not work.
-- No shared folders with the host (no virtiofs or 9p client): scp, git.
+- OpenBSD has no shared folder with the host (no virtiofs or 9p client):
+  scp, git. FreeBSD's p9fs does not cross mountpoints inside the shared
+  folder (FreeBSD bug 288444), so keep it a plain directory.
 - VRR and HDR: not expected.
 - Install is by hand, not unattended like win11's.

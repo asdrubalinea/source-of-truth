@@ -208,6 +208,14 @@
             mountpoint = "/var/lib/vms/win11";
             options.recordsize = "64K";
           };
+          # The FreeBSD VM's raw disk (hosts/orchid/system/bsd-vms.nix), for
+          # the same reason: UFS writes 32K blocks.
+          # Live orchid: sudo zfs create -o recordsize=64K rpool/vms/freebsd
+          "vms/freebsd" = {
+            type = "zfs_fs";
+            mountpoint = "/var/lib/vms/freebsd";
+            options.recordsize = "64K";
+          };
 
           # Half a terabyte of re-fetchable NARs, so its own dataset: never on
           # the tmpfs root, never in a snapshot, and unable to starve the pool —
