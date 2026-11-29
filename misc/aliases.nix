@@ -1,4 +1,8 @@
-{pkgs}: {
+{pkgs}: let
+  # Icons (the terminals carry Nerd Font symbols), a git column in long views,
+  # directories first. `exa` was eza's old compat name.
+  eza = "${pkgs.eza}/bin/eza --icons=auto --git --group-directories-first";
+in {
   # The one thing nh doesn't do in a single call: system + home in order.
   # nh resolves the flake from NH_FLAKE and homeConfigurations from
   # $USER@$HOSTNAME, so this is host-agnostic.
@@ -9,7 +13,10 @@
   gitp = "${pkgs.git}/bin/git push";
   gita = "${pkgs.git}/bin/git add";
   gitd = "${pkgs.git}/bin/git diff";
-  ls = "${pkgs.eza}/bin/exa";
+  ls = eza;
+  ll = "${eza} -l";
+  la = "${eza} -la";
+  lt = "${eza} --tree --level=2";
   cat = "${pkgs.bat}/bin/bat";
   # nv = "${pkgs.neovim}/bin/nvim";
   please = "${pkgs.doas}/bin/doas";
