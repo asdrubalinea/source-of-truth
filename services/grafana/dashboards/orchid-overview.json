@@ -520,12 +520,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg(node_hwmon_pwm{chip=\"platform_nct6775_656\"}) / 255 * 100",
+          "expr": "avg(node_hwmon_pwm{chip=\"platform_nct6775_656\",sensor!=\"pwm1\"}) / 255 * 100",
           "legendFormat": "",
           "refId": "A"
         }
       ],
-      "description": "Duty fan-control commands on every header (35 % floor)."
+      "description": "Average duty fan-control commands on the radiator and case headers (20 % floor; the pump is held at 100 % and left out)."
     },
     {
       "id": 9,
@@ -1232,12 +1232,12 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg(node_hwmon_pwm{chip=\"platform_nct6775_656\"}) / 255 * 100",
+          "expr": "avg(node_hwmon_pwm{chip=\"platform_nct6775_656\",sensor!=\"pwm1\"}) / 255 * 100",
           "legendFormat": "case fans",
           "refId": "C"
         }
       ],
-      "description": "The DIMMs are the part that fails first here. fan-control (hosts/orchid/system/fan-control.nix) drives every case fan from the hotter DIMM (50 \u2192 62 \u00b0C) or the CPU (65 \u2192 88 \u00b0C), whichever asks for more. Fans on the right axis."
+      "description": "The DIMMs are the part that fails first here. fan-control (hosts/orchid/system/fan-control.nix) drives the case fans from the hotter DIMM (50 \u2192 62 \u00b0C), and the radiator and VRM fans from the DIMM or the CPU (80 \u2192 92 \u00b0C), whichever asks for more. Fans on the right axis."
     },
     {
       "id": 20,
@@ -1373,12 +1373,57 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(node_hwmon_fan_rpm{chip=\"platform_nct6775_656\"} > 0, \"n\", \"$1\", \"sensor\", \"fan(\\\\d+)\")",
-          "legendFormat": "case fan {{n}}",
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan1\"}",
+          "legendFormat": "AIO pump",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan2\"}",
+          "legendFormat": "radiator (3)",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan3\"}",
+          "legendFormat": "bottom (3)",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan4\"}",
+          "legendFormat": "VRM",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan5\"}",
+          "legendFormat": "side (2)",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_fan_rpm{chip=\"platform_nct6775_656\",sensor=\"fan7\"}",
+          "legendFormat": "rear exhaust",
+          "refId": "F"
         }
       ],
-      "description": "Measured speed of every header with a fan on it. The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row."
+      "description": "Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control holds the pump at 100 % (~2800). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row."
     },
     {
       "id": 22,

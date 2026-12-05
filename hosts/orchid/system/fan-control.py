@@ -8,7 +8,17 @@ four hours at 55 C with the fans at 2000 rpm. The Nuvoton NCT6799 behind the fan
 cannot see the DIMMs; Linux can, through the spd5118 sensors on the modules.
 
 Every few seconds: read the hottest DIMM and the CPU Tctl, map each to a duty through its
-own line, take the higher duty, write it to every PWM header in manual mode. On exit put the
+own line, and write two duties to the PWM headers in manual mode. The radiator group (the
+LF III 360's fans and its VRM fan) takes the higher of the DIMM and CPU duties: its fans
+exhaust over the DIMMs and cool them more than the case fans do. The case fans take the
+DIMM duty alone. The AIO pump (CPU_FAN2/WP, hwmon pwm1) is held at 100 %.
+
+The night survey of 2026-12-04 (~/fantest/fancurve.csv) set the numbers. At full
+all-core load, Tctl was 75.7 C with the radiator at 20 % (980 rpm) and 74.2 C at 75 %
+(2360 rpm): the 7800X3D is limited by its die, not the radiator, so the CPU line starts
+at 80. Under a CPU + GPU load the GPU junction read 86 C with the case fans at 20 % and
+85 C at 75 %. Under stressapptest the DIMMs settled at 58 C with the radiator at 30 %
+and the case fans at 60 %, and at 54 C with those swapped. On exit put the
 headers back to the BIOS's automatic mode (pwm_enable=5), so a stopped service never leaves
 the fans parked. The hwmon paths are found by chip name, not hwmon number, since those move.
 """
@@ -50,11 +60,13 @@ def duty(temp, low, high, floor):
 def main():
     ap = argparse.ArgumentParser(description="Drive the case fans from the DIMM temperature")
     ap.add_argument("--chip", default="nct6799", help="hwmon name of the fan controller")
-    ap.add_argument("--floor", type=int, default=35, help="minimum duty, percent")
+    ap.add_argument("--floor", type=int, default=20, help="minimum duty, percent")
     ap.add_argument("--dimm-low", type=float, default=50)
     ap.add_argument("--dimm-high", type=float, default=62)
-    ap.add_argument("--cpu-low", type=float, default=65)
-    ap.add_argument("--cpu-high", type=float, default=88)
+    ap.add_argument("--cpu-low", type=float, default=80)
+    ap.add_argument("--cpu-high", type=float, default=92)
+    ap.add_argument("--pump", default="pwm1", help="header held at 100 %% (the AIO pump)")
+    ap.add_argument("--radiator", default="pwm2,pwm4", help="headers that also follow the CPU")
     ap.add_argument("--interval", type=float, default=5)
     ap.add_argument("--once", action="store_true", help="print the decision and exit")
     a = ap.parse_args()
@@ -86,15 +98,24 @@ def main():
         dimm = max((read_milli(h + "/temp1_input") for h in hwmon_by_name("spd5118")),
                    default=None, key=lambda t: t or -1)
         cpu = max((read_milli(h + "/temp1_input") for h in k10), default=None, key=lambda t: t or -1)
-        d = max(duty(dimm, a.dimm_low, a.dimm_high, a.floor), duty(cpu, a.cpu_low, a.cpu_high, a.floor))
-        val = round(255 * d / 100)
+        case = duty(dimm, a.dimm_low, a.dimm_high, a.floor)
+        rad = max(case, duty(cpu, a.cpu_low, a.cpu_high, a.floor))
+        val = {p: 255 if p.endswith("/" + a.pump) else round(255 * (rad if p.rsplit("/", 1)[1] in a.radiator.split(",") else case) / 100)
+               for p in pwms}
         if a.once:
-            print(f"dimm {dimm} C, cpu {cpu} C -> {d:.0f} % (pwm {val}) on {len(pwms)} headers")
+            print(f"dimm {dimm} C, cpu {cpu} C -> radiator {rad:.0f} %, case {case:.0f} %, {a.pump} 100 %:",
+                  " ".join(f"{p.rsplit('/', 1)[1]}={v}" for p, v in val.items()))
             return 0
+        # A resume from suspend hands the headers back to the BIOS curve (pwm_enable=5),
+        # after which every pwm write fails with EBUSY; take them back.
+        for p in pwms:
+            if open(p + "_enable").read().strip() != "1":
+                open(p + "_enable", "w").write("1")
+                last = None
         if val != last:
             for p in pwms:
                 try:
-                    open(p, "w").write(str(val))
+                    open(p, "w").write(str(val[p]))
                 except OSError as e:
                     print(f"{p}: {e}", file=sys.stderr, flush=True)
             last = val

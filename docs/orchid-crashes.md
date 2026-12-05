@@ -309,6 +309,60 @@ Older numbers from 11-12, before the repaste, the cooler-fan turn and the 80 °C
 The crash test also held the board at 51 °C, GPU junction at 91 °C and GPU memory
 at 90 °C.
 
+### New case and Liquid Freezer III Pro 360 (2026-12-03/04)
+
+Same board, CPU, RAM and GPU, moved into a large case with an Arctic Liquid Freezer III
+Pro 360 and six Arctic P12 Pro case fans. The fan headers were mapped by driving one at
+a time while watching the case:
+
+| hwmon | Header | Fan |
+|---|---|---|
+| fan1 / pwm1 | CPU | AIO pump, held at 100 % (~2800 rpm; ~750 at 0 %, never stops) |
+| fan2 / pwm2 | CPU | the 3 radiator fans (top exhaust) |
+| fan3 / pwm3 | CHA | 3 bottom intake |
+| fan4 / pwm4 | CHA | the cooler's VRM fan (ignored PWM until that header left Water Pump mode in the BIOS) |
+| fan5 / pwm5 | CHA | 2 side intake, parallel to the board |
+| fan7 / pwm7 | CHA | rear exhaust |
+
+The case fans went in backwards at first: rear intake, bottom and side exhaust. The
+BIOS had also reset, and the RAM ran at 6000 set by hand without EXPO.
+`stressapptest` then failed twice (same bit, at 8 and 14 min) with the DIMMs at only
+48 °C. With EXPO on again it passed 2 h on 44 GB at 54 °C, plus every RAM phase that
+night (~1 h 50 more). So that failure was the missing EXPO voltage, not heat.
+
+`fantest.sh`, old case (`after`) → new case with the fans backwards (`newcase-reversed`)
+→ fans flipped (`newcase-fixed`), averages of each phase's last 6 min, room 27–28 °C
+for the old case and 25.5–27 °C for the new one:
+
+| Step | Old case | Fans backwards | Fans flipped |
+|---|---|---|---|
+| cpu: Tctl, W, GHz | 81, 75, 4.67 | 74.5, 81, 4.82 | 74.4, 83, 4.81 |
+| full: Tctl, W, GHz | 80.5, 65, 4.35 | 77.1, 78, 4.76 | 76.4, 82, 4.79 |
+| full: GPU junction | 91 | 92 | **85** |
+| full: board / SSD | 49 / 54 | 47 / 46 | **40** / 46 |
+| stress-ng bogo-ops/s, full | 11,284 | 12,118 | 12,276 |
+
+**Fan-curve survey** (`~/fantest/fancurve.sh`, `fancurve.csv`; radiator group = pwm2 +
+pwm4, case group = pwm3/5/7, each held at fixed duties under fixed loads):
+
+- All-core CPU, case at 30 %: Tctl 75.7 °C with the radiator at 20 % (980 rpm), 75.0 at
+  30 %, 74.6 at 55 %, 74.2 at 75 % (2360 rpm). The 7800X3D is limited by its die, not
+  the radiator.
+- CPU 8 threads + memtest_vulkan (~290 W), radiator 40 %: GPU junction 86 °C with the
+  case at 20 % (660 rpm) and 85 at 75 % (1565 rpm), DIMMs 46–49, SSD 45–49 either way.
+  The GPU's own fans stayed at 36 %.
+- stressapptest 44 GB: the DIMMs settle at ~58 °C with the radiator at 30 % and the case
+  at 20–60 %, but at ~54 °C with the radiator at 60 % and the case at 30 %. The radiator
+  fans exhaust over the DIMMs, so they cool them more than the case fans do.
+- Idle: everything at 20 % keeps Tctl ~42, DIMMs ~44, SSD ~42.
+
+So fan-control now drives two groups with a 20 % floor. The case fans follow the
+DIMMs (50 → 62 °C). The radiator and VRM fans follow the DIMMs or the CPU (80 →
+92 °C), whichever asks for more. Live check (`curvecheck.csv`): under stressapptest
+the DIMMs settled at 55 °C with the radiator at ~1800 rpm and the case at ~1200 rpm.
+Under CPU + GPU everything stayed at the floor (radiator 980, case 665, VRM 830 rpm)
+with Tctl 76–77, GPU junction 86–87, DIMMs 46–49 and SSD 49.
+
 ## Long-term temperatures (Prometheus, 10-05 – 11-21)
 
 The room stayed at 27–28 °C the whole time (the Govee sensor logs from 10-21), so these
