@@ -210,6 +210,10 @@
 
   environment.systemPackages = [pkgs.git]; # for `nix develop` on a flake in a git checkout
 
+  # Remote-over-ssh tools install their own generic-Linux binaries in the guest
+  # (Orca uploads a nodejs.org Node build), which need a /lib64 loader.
+  programs.nix-ld.enable = true;
+
   time.timeZone = "Atlantic/Canary";
   i18n.defaultLocale = "en_GB.UTF-8";
 
