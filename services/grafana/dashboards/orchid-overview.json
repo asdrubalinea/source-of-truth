@@ -1086,7 +1086,7 @@
     {
       "id": 18,
       "type": "row",
-      "title": "Cooling",
+      "title": "Temperatures",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1099,7 +1099,7 @@
     {
       "id": 19,
       "type": "timeseries",
-      "title": "DIMMs vs Case Fans",
+      "title": "CPU Temperature",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1107,6 +1107,621 @@
       "gridPos": {
         "x": 0,
         "y": 10,
+        "w": 16,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "lineWidth": 2,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "celsius",
+          "min": 30,
+          "max": 95,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 89
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tctl"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CCD"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "package power"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "watt"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 150
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.thresholdsStyle",
+                "value": {
+                  "mode": "off"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    4
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\",sensor=\"temp1\"}",
+          "legendFormat": "Tctl",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\",sensor=\"temp3\"}",
+          "legendFormat": "CCD",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(node_rapl_package_joules_total[1m]))",
+          "legendFormat": "package power",
+          "refId": "C"
+        }
+      ],
+      "description": "Tctl is what the 7800X3D throttles on, at 89 \u00b0C; the scale is fixed at 30-95 so a glance shows how close it is. Under all-core load it sits at 74-77 in this case, set by the die, not the radiator. Package power on the right axis."
+    },
+    {
+      "id": 20,
+      "type": "bargauge",
+      "title": "Temperatures Now",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 10,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "max": 110
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 89
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU hotspot"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 95
+                    },
+                    {
+                      "color": "red",
+                      "value": 105
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU memory"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 90
+                    },
+                    {
+                      "color": "red",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "DIMMs"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 55
+                    },
+                    {
+                      "color": "red",
+                      "value": 60
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "SSDs"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 70
+                    },
+                    {
+                      "color": "red",
+                      "value": 80
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "valueMode": "color",
+        "showUnfilled": true,
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\",sensor=\"temp1\"}",
+          "legendFormat": "CPU",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"0000:02:00_0_0000:03:00_0\",sensor=\"temp2\"}",
+          "legendFormat": "GPU hotspot",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"0000:02:00_0_0000:03:00_0\",sensor=\"temp3\"}",
+          "legendFormat": "GPU memory",
+          "refId": "C",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{chip=~\"i2c_.*\"})",
+          "legendFormat": "DIMMs",
+          "refId": "D",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{chip=~\"nvme_.*\"})",
+          "legendFormat": "SSDs",
+          "refId": "E",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Each part now, coloured against its own limit (orange near it, red at it)."
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "All Temperatures",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 0,
+            "gradientMode": "opacity",
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "celsius",
+          "min": 20
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "room"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\",sensor=\"temp1\"}",
+          "legendFormat": "CPU",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"0000:02:00_0_0000:03:00_0\",sensor=\"temp2\"}",
+          "legendFormat": "GPU hotspot",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"0000:02:00_0_0000:03:00_0\",sensor=\"temp1\"}",
+          "legendFormat": "GPU edge",
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "node_hwmon_temp_celsius{chip=\"0000:02:00_0_0000:03:00_0\",sensor=\"temp3\"}",
+          "legendFormat": "GPU memory",
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{chip=~\"i2c_.*\"})",
+          "legendFormat": "hottest DIMM",
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(node_hwmon_temp_celsius{chip=~\"nvme_.*\"})",
+          "legendFormat": "hottest SSD",
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(govee_temperature_celsius)",
+          "legendFormat": "room",
+          "refId": "G"
+        }
+      ],
+      "description": "Absolute readings on one scale. Limits: CPU 89, GPU hotspot 110, GPU memory ~105, DIMMs 60 (they corrupted data at 72), SSDs ~80."
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Cooling",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "DIMMs vs Case Fans",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -1240,7 +1855,7 @@
       "description": "The DIMMs are the part that fails first here. fan-control (hosts/orchid/system/fan-control.nix) drives the case fans from the hotter DIMM (50 \u2192 62 \u00b0C), and the radiator and VRM fans from the DIMM or the CPU (80 \u2192 92 \u00b0C), whichever asks for more. Fans on the right axis."
     },
     {
-      "id": 20,
+      "id": 24,
       "type": "timeseries",
       "title": "Heat Above Room",
       "datasource": {
@@ -1249,7 +1864,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 10,
+        "y": 28,
         "w": 12,
         "h": 8
       },
@@ -1323,7 +1938,7 @@
       "description": "Each component minus the room temperature, so a hot afternoon doesn't look like a cooling problem. A rise here at the same load, over weeks, is dust or a drying paste."
     },
     {
-      "id": 21,
+      "id": 25,
       "type": "timeseries",
       "title": "Fan Speeds",
       "datasource": {
@@ -1332,7 +1947,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 36,
         "w": 12,
         "h": 8
       },
@@ -1426,7 +2041,7 @@
       "description": "Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control runs the pump from ~1240 rpm (CPU at 60 \u00b0C or less) to ~2800 (80 \u00b0C). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row."
     },
     {
-      "id": 22,
+      "id": 26,
       "type": "bargauge",
       "title": "Peak Temperatures in Range",
       "datasource": {
@@ -1435,7 +2050,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 18,
+        "y": 36,
         "w": 12,
         "h": 8
       },
@@ -1672,20 +2287,20 @@
       "description": "The hottest each part got in the selected range, coloured against its own limit: CPU throttles at 89, GPU hotspot 110, GPU memory ~105, DIMMs fail past ~65, SSDs throttle at ~80."
     },
     {
-      "id": 23,
+      "id": 27,
       "type": "row",
       "title": "Power & Energy",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 44,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 24,
+      "id": 28,
       "type": "stat",
       "title": "This Month",
       "datasource": {
@@ -1694,7 +2309,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -1741,7 +2356,7 @@
       ]
     },
     {
-      "id": 25,
+      "id": 29,
       "type": "stat",
       "title": "Energy in Range",
       "datasource": {
@@ -1750,7 +2365,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -1800,7 +2415,7 @@
       "description": "Mean wall power over the selected range \u00d7 its length. Gaps where the plug didn't answer are left out of the mean, not counted as 0 W."
     },
     {
-      "id": 26,
+      "id": 30,
       "type": "stat",
       "title": "Mean Power in Range",
       "datasource": {
@@ -1809,7 +2424,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -1858,7 +2473,7 @@
       ]
     },
     {
-      "id": 27,
+      "id": 31,
       "type": "stat",
       "title": "Peak Power in Range",
       "datasource": {
@@ -1867,7 +2482,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -1924,7 +2539,7 @@
       ]
     },
     {
-      "id": 28,
+      "id": 32,
       "type": "stat",
       "title": "GPU Share of Wall",
       "datasource": {
@@ -1933,7 +2548,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -1980,7 +2595,7 @@
       ]
     },
     {
-      "id": 29,
+      "id": 33,
       "type": "stat",
       "title": "CPU Share of Wall",
       "datasource": {
@@ -1989,7 +2604,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 27,
+        "y": 45,
         "w": 4,
         "h": 4
       },
@@ -2036,7 +2651,7 @@
       ]
     },
     {
-      "id": 30,
+      "id": 34,
       "type": "timeseries",
       "title": "Where the Watts Go",
       "datasource": {
@@ -2045,7 +2660,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 49,
         "w": 16,
         "h": 8
       },
@@ -2154,7 +2769,7 @@
       "description": "GPU and CPU as they report themselves, and the rest of the wall reading: board, DIMMs, SSDs, fans, the iGPU, PSU conversion loss and anything else on the same plug. The stack adds up to the wall line."
     },
     {
-      "id": 31,
+      "id": 35,
       "type": "timeseries",
       "title": "Energy per Day",
       "datasource": {
@@ -2163,7 +2778,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 31,
+        "y": 49,
         "w": 8,
         "h": 8
       },
@@ -2211,7 +2826,7 @@
       "interval": "1d"
     },
     {
-      "id": 32,
+      "id": 36,
       "type": "timeseries",
       "title": "Wall Voltage",
       "datasource": {
@@ -2220,7 +2835,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 57,
         "w": 24,
         "h": 6
       },
@@ -2268,20 +2883,20 @@
       "description": "Mains voltage at the plug; the supply is allowed 230 V \u00b1 10 % (207-253 V). The plug averages over its 5 s poll, so a sag shorter than that won't show. A dip at the moment of a power-off points at the wall; a flat line points at the PSU."
     },
     {
-      "id": 33,
+      "id": 37,
       "type": "row",
       "title": "Stability",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 45,
+        "y": 63,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 34,
+      "id": 38,
       "type": "timeseries",
       "title": "Uptime (30 d)",
       "datasource": {
@@ -2290,7 +2905,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 46,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -2336,7 +2951,7 @@
       "hideTimeOverride": false
     },
     {
-      "id": 35,
+      "id": 39,
       "type": "timeseries",
       "title": "Pressure Stall",
       "datasource": {
@@ -2345,7 +2960,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 46,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -2420,7 +3035,7 @@
       "description": "Share of wall time at least one task waited on the resource: how much the machine felt slow, whatever the cause. Memory 'all stalled' near 100 % is swap death, the one software failure that looks like a hang."
     },
     {
-      "id": 36,
+      "id": 40,
       "type": "stat",
       "title": "Booted at",
       "datasource": {
@@ -2429,7 +3044,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2475,7 +3090,7 @@
       ]
     },
     {
-      "id": 37,
+      "id": 41,
       "type": "stat",
       "title": "OOM Kills (since boot)",
       "datasource": {
@@ -2484,7 +3099,7 @@
       },
       "gridPos": {
         "x": 4,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2534,7 +3149,7 @@
       ]
     },
     {
-      "id": 38,
+      "id": 42,
       "type": "stat",
       "title": "Swap Used",
       "datasource": {
@@ -2543,7 +3158,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2598,7 +3213,7 @@
       ]
     },
     {
-      "id": 39,
+      "id": 43,
       "type": "stat",
       "title": "ZFS Pool",
       "datasource": {
@@ -2607,7 +3222,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2669,7 +3284,7 @@
       ]
     },
     {
-      "id": 40,
+      "id": 44,
       "type": "stat",
       "title": "systemd",
       "datasource": {
@@ -2678,7 +3293,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2740,7 +3355,7 @@
       ]
     },
     {
-      "id": 41,
+      "id": 45,
       "type": "stat",
       "title": "Clock",
       "datasource": {
@@ -2749,7 +3364,7 @@
       },
       "gridPos": {
         "x": 20,
-        "y": 54,
+        "y": 72,
         "w": 4,
         "h": 4
       },
@@ -2812,7 +3427,7 @@
       "description": "Whether chrony has the clock synchronised to network time: the kernel's max error is under 16 s, the same test timedatectl uses."
     },
     {
-      "id": 42,
+      "id": 46,
       "type": "timeseries",
       "title": "Clock Error",
       "datasource": {
@@ -2821,7 +3436,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 58,
+        "y": 76,
         "w": 12,
         "h": 8
       },
@@ -2908,7 +3523,7 @@
       "description": "Estimated error is chrony's best guess at how far the clock is from true time. Max error is its worst-case bound (mostly half the round-trip delay to the servers); it grows while no sync arrives and drops back on each one. The kernel's own offset field is always 0 under chrony, which slews by frequency instead."
     },
     {
-      "id": 43,
+      "id": 47,
       "type": "timeseries",
       "title": "Clock Drift",
       "datasource": {
@@ -2917,7 +3532,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 58,
+        "y": 76,
         "w": 12,
         "h": 8
       },
@@ -2965,20 +3580,20 @@
       "description": "How hard the kernel is speeding up (positive) or slowing down (negative) the clock to keep it on network time: the crystal's own drift, which moves with temperature. 10 ppm is ~0.9 s/day the clock would gain or lose without sync."
     },
     {
-      "id": 44,
+      "id": 48,
       "type": "row",
       "title": "CPU \u2014 Ryzen 7 7800X3D",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 66,
+        "y": 84,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 45,
+      "id": 49,
       "type": "timeseries",
       "title": "Usage by Mode",
       "datasource": {
@@ -2987,7 +3602,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 67,
+        "y": 85,
         "w": 8,
         "h": 8
       },
@@ -3034,7 +3649,7 @@
       ]
     },
     {
-      "id": 46,
+      "id": 50,
       "type": "timeseries",
       "title": "Busiest Core vs Average",
       "datasource": {
@@ -3043,7 +3658,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 67,
+        "y": 85,
         "w": 8,
         "h": 8
       },
@@ -3097,7 +3712,7 @@
       "description": "A busiest core near 100 % with a low average is a single-threaded bottleneck: more cores won't help, clocks will."
     },
     {
-      "id": 47,
+      "id": 51,
       "type": "timeseries",
       "title": "Temperature & Clock",
       "datasource": {
@@ -3106,7 +3721,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 67,
+        "y": 85,
         "w": 8,
         "h": 8
       },
@@ -3208,7 +3823,7 @@
       "description": "Tctl throttles at 89. Boost is ~5.0 GHz single core."
     },
     {
-      "id": 48,
+      "id": 52,
       "type": "timeseries",
       "title": "Load Average",
       "datasource": {
@@ -3217,7 +3832,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 75,
+        "y": 93,
         "w": 8,
         "h": 8
       },
@@ -3294,7 +3909,7 @@
       "description": "16 threads: sustained load above 16 means work is queueing."
     },
     {
-      "id": 49,
+      "id": 53,
       "type": "timeseries",
       "title": "Package Power",
       "datasource": {
@@ -3303,7 +3918,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 75,
+        "y": 93,
         "w": 8,
         "h": 8
       },
@@ -3356,7 +3971,7 @@
       "description": "RAPL. The kernel makes energy_uj root-only; strata-exporter.nix chmods it at boot, and without that this panel is empty."
     },
     {
-      "id": 50,
+      "id": 54,
       "type": "timeseries",
       "title": "Context Switches & Interrupts",
       "datasource": {
@@ -3365,7 +3980,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 75,
+        "y": 93,
         "w": 8,
         "h": 8
       },
@@ -3416,20 +4031,20 @@
       ]
     },
     {
-      "id": 51,
+      "id": 55,
       "type": "row",
       "title": "GPU \u2014 RX 9070 XT",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 83,
+        "y": 101,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 52,
+      "id": 56,
       "type": "timeseries",
       "title": "Temperatures",
       "datasource": {
@@ -3438,7 +4053,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 84,
+        "y": 102,
         "w": 8,
         "h": 8
       },
@@ -3519,7 +4134,7 @@
       "description": "Hotspot limit is 110 \u00b0C. ~24 \u00b0C over edge during steady load, 30-33 \u00b0C for the seconds it draws its full cap."
     },
     {
-      "id": 53,
+      "id": 57,
       "type": "timeseries",
       "title": "Hotspot \u2212 Edge",
       "datasource": {
@@ -3528,7 +4143,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 84,
+        "y": 102,
         "w": 8,
         "h": 8
       },
@@ -3591,7 +4206,7 @@
       "description": "A delta that is high at moderate power, or that climbs over weeks, is paste or mount. Short spikes during power bursts are thermal lag and normal."
     },
     {
-      "id": 54,
+      "id": 58,
       "type": "timeseries",
       "title": "Power vs Cap",
       "datasource": {
@@ -3600,7 +4215,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 84,
+        "y": 102,
         "w": 8,
         "h": 8
       },
@@ -3683,7 +4298,7 @@
       "description": "The cap (330 W, the card's stock, set by LACT in hosts/orchid/hardware.nix) is what limits it: in the 2026-12 case the junction holds ~89 \u00b0C there with the card's fans near 40 %."
     },
     {
-      "id": 55,
+      "id": 59,
       "type": "timeseries",
       "title": "Clocks",
       "datasource": {
@@ -3692,7 +4307,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 92,
+        "y": 110,
         "w": 8,
         "h": 8
       },
@@ -3743,7 +4358,7 @@
       ]
     },
     {
-      "id": 56,
+      "id": 60,
       "type": "timeseries",
       "title": "Fan Duty",
       "datasource": {
@@ -3752,7 +4367,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 92,
+        "y": 110,
         "w": 8,
         "h": 8
       },
@@ -3797,7 +4412,7 @@
       "description": "Commanded duty, not a measured speed: this card's tach reads 0 RPM under amdgpu. Zero-RPM mode is on, so 0 at idle is expected."
     },
     {
-      "id": 57,
+      "id": 61,
       "type": "timeseries",
       "title": "Core Voltage",
       "datasource": {
@@ -3806,7 +4421,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 92,
+        "y": 110,
         "w": 8,
         "h": 8
       },
@@ -3849,20 +4464,20 @@
       "description": "Stock: the offset is 0 mV since 2026-10-09 and stays there."
     },
     {
-      "id": 58,
+      "id": 62,
       "type": "row",
       "title": "Memory \u2014 64 GB DDR5-6000",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 100,
+        "y": 118,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 59,
+      "id": 63,
       "type": "timeseries",
       "title": "Where the RAM Goes",
       "datasource": {
@@ -3871,7 +4486,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 101,
+        "y": 119,
         "w": 12,
         "h": 8
       },
@@ -3950,7 +4565,7 @@
       "description": "Programs is what's actually claimed. The ZFS cache (ARC, capped at 16 GiB) and page cache are reclaimable, so a full stack is not memory pressure; the PSI panel above is the honest signal."
     },
     {
-      "id": 60,
+      "id": 64,
       "type": "timeseries",
       "title": "DIMM Temperatures",
       "datasource": {
@@ -3959,7 +4574,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 101,
+        "y": 119,
         "w": 6,
         "h": 8
       },
@@ -4026,7 +4641,7 @@
       ]
     },
     {
-      "id": 61,
+      "id": 65,
       "type": "timeseries",
       "title": "Swap Activity",
       "datasource": {
@@ -4035,7 +4650,7 @@
       },
       "gridPos": {
         "x": 18,
-        "y": 101,
+        "y": 119,
         "w": 6,
         "h": 8
       },
@@ -4088,7 +4703,7 @@
       "description": "Pages per second. Brief blips are fine; sustained traffic means the working set doesn't fit."
     },
     {
-      "id": 62,
+      "id": 66,
       "type": "timeseries",
       "title": "ZFS Cache Hit Ratio",
       "datasource": {
@@ -4097,7 +4712,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 109,
+        "y": 127,
         "w": 12,
         "h": 8
       },
@@ -4142,7 +4757,7 @@
       "description": "Share of ZFS reads served from RAM. Low while something cold is read (a game load, a model) and high again after."
     },
     {
-      "id": 63,
+      "id": 67,
       "type": "timeseries",
       "title": "Major Page Faults",
       "datasource": {
@@ -4151,7 +4766,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 109,
+        "y": 127,
         "w": 12,
         "h": 8
       },
@@ -4195,20 +4810,20 @@
       "description": "Faults that had to read from disk. Spikes when programs start; a sustained rate is memory pressure."
     },
     {
-      "id": 64,
+      "id": 68,
       "type": "row",
       "title": "Storage \u2014 NVMe, ZFS on LUKS",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 117,
+        "y": 135,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 65,
+      "id": 69,
       "type": "bargauge",
       "title": "Filesystem Usage",
       "datasource": {
@@ -4217,7 +4832,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 118,
+        "y": 136,
         "w": 8,
         "h": 8
       },
@@ -4274,7 +4889,7 @@
       ]
     },
     {
-      "id": 66,
+      "id": 70,
       "type": "timeseries",
       "title": "Throughput",
       "datasource": {
@@ -4283,7 +4898,7 @@
       },
       "gridPos": {
         "x": 8,
-        "y": 118,
+        "y": 136,
         "w": 8,
         "h": 8
       },
@@ -4353,7 +4968,7 @@
       ]
     },
     {
-      "id": 67,
+      "id": 71,
       "type": "timeseries",
       "title": "Temperatures",
       "datasource": {
@@ -4362,7 +4977,7 @@
       },
       "gridPos": {
         "x": 16,
-        "y": 118,
+        "y": 136,
         "w": 8,
         "h": 8
       },
@@ -4429,7 +5044,7 @@
       ]
     },
     {
-      "id": 68,
+      "id": 72,
       "type": "timeseries",
       "title": "Busy Time",
       "datasource": {
@@ -4438,7 +5053,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 126,
+        "y": 144,
         "w": 12,
         "h": 8
       },
@@ -4492,7 +5107,7 @@
       "description": "Share of time each drive had I/O in flight. NVMe handles many requests at once, so 100 % here is not saturation, but sustained 100 % with high pressure-stall IO is."
     },
     {
-      "id": 69,
+      "id": 73,
       "type": "timeseries",
       "title": "I/O by Dataset",
       "datasource": {
@@ -4501,7 +5116,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 126,
+        "y": 144,
         "w": 12,
         "h": 8
       },
@@ -4553,20 +5168,20 @@
       ]
     },
     {
-      "id": 70,
+      "id": 74,
       "type": "row",
       "title": "Room",
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 134,
+        "y": 152,
         "w": 24,
         "h": 1
       },
       "panels": []
     },
     {
-      "id": 71,
+      "id": 75,
       "type": "timeseries",
       "title": "Temperature",
       "datasource": {
@@ -4575,7 +5190,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 135,
+        "y": 153,
         "w": 12,
         "h": 8
       },
@@ -4633,7 +5248,7 @@
       "description": "A wall or window colder than the dew point gets condensation."
     },
     {
-      "id": 72,
+      "id": 76,
       "type": "timeseries",
       "title": "Humidity",
       "datasource": {
@@ -4642,7 +5257,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 135,
+        "y": 153,
         "w": 12,
         "h": 8
       },
@@ -4757,19 +5372,19 @@
       "description": "Absolute humidity doesn't move with temperature, so it shows whether airing actually removed moisture (right axis)."
     },
     {
-      "id": 73,
+      "id": 77,
       "type": "row",
       "title": "Network",
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 143,
+        "y": 161,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 74,
+          "id": 78,
           "type": "timeseries",
           "title": "Throughput",
           "datasource": {
@@ -4778,7 +5393,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 144,
+            "y": 162,
             "w": 12,
             "h": 8
           },
@@ -4848,7 +5463,7 @@
           ]
         },
         {
-          "id": 75,
+          "id": 79,
           "type": "timeseries",
           "title": "Errors & Drops",
           "datasource": {
@@ -4857,7 +5472,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 144,
+            "y": 162,
             "w": 6,
             "h": 8
           },
@@ -4909,7 +5524,7 @@
           ]
         },
         {
-          "id": 76,
+          "id": 80,
           "type": "timeseries",
           "title": "TCP",
           "datasource": {
@@ -4918,7 +5533,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 144,
+            "y": 162,
             "w": 6,
             "h": 8
           },
@@ -4971,19 +5586,19 @@
       ]
     },
     {
-      "id": 77,
+      "id": 81,
       "type": "row",
       "title": "Services",
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 144,
+        "y": 162,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 78,
+          "id": 82,
           "type": "bargauge",
           "title": "Units by State",
           "datasource": {
@@ -4992,7 +5607,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 145,
+            "y": 163,
             "w": 8,
             "h": 8
           },
@@ -5040,7 +5655,7 @@
           ]
         },
         {
-          "id": 79,
+          "id": 83,
           "type": "table",
           "title": "Failed Units",
           "datasource": {
@@ -5049,7 +5664,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 145,
+            "y": 163,
             "w": 8,
             "h": 8
           },
@@ -5091,7 +5706,7 @@
           "options": {}
         },
         {
-          "id": 80,
+          "id": 84,
           "type": "timeseries",
           "title": "Processes",
           "datasource": {
@@ -5100,7 +5715,7 @@
           },
           "gridPos": {
             "x": 16,
-            "y": 145,
+            "y": 163,
             "w": 8,
             "h": 8
           },
@@ -5154,19 +5769,19 @@
       ]
     },
     {
-      "id": 81,
+      "id": 85,
       "type": "row",
       "title": "Strata \u2014 LLM server",
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 145,
+        "y": 163,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 82,
+          "id": 86,
           "type": "stat",
           "title": "Model",
           "datasource": {
@@ -5175,7 +5790,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 146,
+            "y": 164,
             "w": 6,
             "h": 4
           },
@@ -5221,7 +5836,7 @@
           "description": "Empty while the server is down."
         },
         {
-          "id": 83,
+          "id": 87,
           "type": "stat",
           "title": "Doing",
           "datasource": {
@@ -5230,7 +5845,7 @@
           },
           "gridPos": {
             "x": 6,
-            "y": 146,
+            "y": 164,
             "w": 4,
             "h": 4
           },
@@ -5275,7 +5890,7 @@
           ]
         },
         {
-          "id": 84,
+          "id": 88,
           "type": "stat",
           "title": "Live t/s",
           "datasource": {
@@ -5284,7 +5899,7 @@
           },
           "gridPos": {
             "x": 10,
-            "y": 146,
+            "y": 164,
             "w": 4,
             "h": 4
           },
@@ -5332,7 +5947,7 @@
           "description": "Generation rate over the last ~2 s; 0 while idle."
         },
         {
-          "id": 85,
+          "id": 89,
           "type": "stat",
           "title": "Context",
           "datasource": {
@@ -5341,7 +5956,7 @@
           },
           "gridPos": {
             "x": 14,
-            "y": 146,
+            "y": 164,
             "w": 4,
             "h": 4
           },
@@ -5387,7 +6002,7 @@
           ]
         },
         {
-          "id": 86,
+          "id": 90,
           "type": "stat",
           "title": "Experts in VRAM",
           "datasource": {
@@ -5396,7 +6011,7 @@
           },
           "gridPos": {
             "x": 18,
-            "y": 146,
+            "y": 164,
             "w": 3,
             "h": 4
           },
@@ -5443,7 +6058,7 @@
           "description": "More cached experts = faster generation."
         },
         {
-          "id": 87,
+          "id": 91,
           "type": "stat",
           "title": "Up",
           "datasource": {
@@ -5452,7 +6067,7 @@
           },
           "gridPos": {
             "x": 21,
-            "y": 146,
+            "y": 164,
             "w": 3,
             "h": 4
           },
@@ -5514,7 +6129,7 @@
           ]
         },
         {
-          "id": 88,
+          "id": 92,
           "type": "timeseries",
           "title": "Generation Speed",
           "datasource": {
@@ -5523,7 +6138,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 150,
+            "y": 168,
             "w": 8,
             "h": 8
           },
@@ -5585,7 +6200,7 @@
           "description": "tokens/s while generating. Live is a ~2 s window; request mean is since the request's first token; last request is the engine's own figure."
         },
         {
-          "id": 89,
+          "id": 93,
           "type": "timeseries",
           "title": "Throughput (1 m)",
           "datasource": {
@@ -5594,7 +6209,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 150,
+            "y": 168,
             "w": 8,
             "h": 8
           },
@@ -5655,7 +6270,7 @@
           ]
         },
         {
-          "id": 90,
+          "id": 94,
           "type": "timeseries",
           "title": "Energy per Generated Mtoken",
           "datasource": {
@@ -5664,7 +6279,7 @@
           },
           "gridPos": {
             "x": 16,
-            "y": 150,
+            "y": 168,
             "w": 8,
             "h": 8
           },
@@ -5708,7 +6323,7 @@
           "description": "Measured wall power divided by Strata's wall-clock generation rate over the last minute. Wall clock includes prefill and the idle gaps between an agent's turns. Only drawn while generating more than 5 t/s."
         },
         {
-          "id": 91,
+          "id": 95,
           "type": "timeseries",
           "title": "Expert Cache & Draft",
           "datasource": {
@@ -5717,7 +6332,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 158,
+            "y": 176,
             "w": 8,
             "h": 8
           },
@@ -5779,7 +6394,7 @@
           ]
         },
         {
-          "id": 92,
+          "id": 96,
           "type": "timeseries",
           "title": "Context & Reply Length",
           "datasource": {
@@ -5788,7 +6403,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 158,
+            "y": 176,
             "w": 8,
             "h": 8
           },
@@ -5850,7 +6465,7 @@
           "description": "A reply that climbs to 16384 is one that hit the output cap (a thinking spiral)."
         },
         {
-          "id": 93,
+          "id": 97,
           "type": "timeseries",
           "title": "Requests & Tokens",
           "datasource": {
@@ -5859,7 +6474,7 @@
           },
           "gridPos": {
             "x": 16,
-            "y": 158,
+            "y": 176,
             "w": 8,
             "h": 8
           },
@@ -5913,19 +6528,19 @@
       ]
     },
     {
-      "id": 94,
+      "id": 98,
       "type": "row",
       "title": "Sensor Health",
       "collapsed": true,
       "gridPos": {
         "x": 0,
-        "y": 146,
+        "y": 164,
         "w": 24,
         "h": 1
       },
       "panels": [
         {
-          "id": 95,
+          "id": 99,
           "type": "stat",
           "title": "Power Meter",
           "datasource": {
@@ -5934,7 +6549,7 @@
           },
           "gridPos": {
             "x": 0,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },
@@ -5998,7 +6613,7 @@
           "description": "Offline with 'Authentication failed' in `journalctl -u tapo-exporter` means /persist/secrets/tapo/credentials is wrong."
         },
         {
-          "id": 96,
+          "id": 100,
           "type": "stat",
           "title": "Power Meter Wi-Fi",
           "datasource": {
@@ -6007,7 +6622,7 @@
           },
           "gridPos": {
             "x": 4,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },
@@ -6062,7 +6677,7 @@
           ]
         },
         {
-          "id": 97,
+          "id": 101,
           "type": "stat",
           "title": "Thermometer Last Heard",
           "datasource": {
@@ -6071,7 +6686,7 @@
           },
           "gridPos": {
             "x": 8,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },
@@ -6128,7 +6743,7 @@
           "description": "Past 10 min the room readings drop out. Never heard: check `journalctl -u govee-exporter`, that it is in range, and that the phone app isn't connected to it (it stops advertising while it is)."
         },
         {
-          "id": 98,
+          "id": 102,
           "type": "stat",
           "title": "Thermometer Battery",
           "datasource": {
@@ -6137,7 +6752,7 @@
           },
           "gridPos": {
             "x": 12,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },
@@ -6193,7 +6808,7 @@
           "description": "Two AAA cells."
         },
         {
-          "id": 99,
+          "id": 103,
           "type": "stat",
           "title": "Thermometer Signal",
           "datasource": {
@@ -6202,7 +6817,7 @@
           },
           "gridPos": {
             "x": 16,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },
@@ -6257,7 +6872,7 @@
           ]
         },
         {
-          "id": 100,
+          "id": 104,
           "type": "stat",
           "title": "Inotify Watches",
           "datasource": {
@@ -6266,7 +6881,7 @@
           },
           "gridPos": {
             "x": 20,
-            "y": 147,
+            "y": 165,
             "w": 4,
             "h": 4
           },

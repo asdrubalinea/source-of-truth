@@ -61,6 +61,10 @@ def dashed(name,color): return by_name(name,custom__lineStyle={"fill":"dash","da
 def temp(chip,sensor="temp1"): return f'node_hwmon_temp_celsius{{chip="{chip}",sensor="{sensor}"}}'
 
 DIMM_MAX='max(node_hwmon_temp_celsius{chip=~"i2c_.*"})'
+SSD_MAX='max(node_hwmon_temp_celsius{chip=~"nvme_.*"})'
+TEMP_LIMITS=[by_name("CPU",thresholds=steps([(80,"orange"),(89,"red")])),by_name("GPU hotspot",thresholds=steps([(95,"orange"),(105,"red")])),
+             by_name("GPU memory",thresholds=steps([(90,"orange"),(100,"red")])),by_name("DIMMs",thresholds=steps([(55,"orange"),(60,"red")])),
+             by_name("SSDs",thresholds=steps([(70,"orange"),(80,"red")]))]
 ROOM='max(govee_temperature_celsius)'
 FANS=f'avg(node_hwmon_pwm{{chip="{NCT}",sensor!="pwm1"}}) / 255 * 100'  # pwm1 is the pump, on its own CPU curve
 GPU_W=f'sum(node_hwmon_power_average_watt{{chip="{GPU}"}})'
@@ -96,6 +100,22 @@ stat("Clock Error","node_timex_estimated_error_seconds",18,3,unit="s",decimals=1
 stat("Humidity","max(govee_humidity_percent)",21,3,unit="percent",decimals=0,thresholds=[(60,"orange"),(70,"red")],desc="40-60 % is the comfortable band; above 60 % for long stretches is where mould starts.")
 y+=4
 
+# ── Temperatures ──
+row("Temperatures")
+ts("CPU Temperature",[tgt(temp(CPU),"Tctl"),tgt(temp(CPU,"temp3"),"CCD"),tgt(CPU_W,"package power")],0,16,h=9,unit="celsius",min=30,max=95,thresholds=[(80,"orange"),(89,"red")],fill=20,calcs=["mean","max","lastNotNull"],
+   desc="Tctl is what the 7800X3D throttles on, at 89 °C; the scale is fixed at 30-95 so a glance shows how close it is. Under all-core load it sits at 74-77 in this case, set by the die, not the radiator. Package power on the right axis.",
+   overrides=[by_name("Tctl",custom__lineWidth=3,color={"mode":"fixed","fixedColor":"orange"}),by_name("CCD",custom__lineWidth=1,custom__fillOpacity=0,color={"mode":"fixed","fixedColor":"yellow"}),
+              by_name("package power",unit="watt",min=0,max=150,custom__axisPlacement="right",custom__fillOpacity=0,custom__thresholdsStyle={"mode":"off"},custom__lineWidth=1,custom__lineStyle={"fill":"dash","dash":[4,4]},color={"mode":"fixed","fixedColor":"text"})])
+bar("Temperatures Now",[tgt(temp(CPU),"CPU",instant=True),tgt(temp(GPU,"temp2"),"GPU hotspot",instant=True),tgt(temp(GPU,"temp3"),"GPU memory",instant=True),
+    tgt(DIMM_MAX,"DIMMs",instant=True),tgt(SSD_MAX,"SSDs",instant=True)],16,8,h=9,unit="celsius",max=110,overrides=TEMP_LIMITS,
+    desc="Each part now, coloured against its own limit (orange near it, red at it).")
+y+=9
+ts("All Temperatures",[tgt(temp(CPU),"CPU"),tgt(temp(GPU,"temp2"),"GPU hotspot"),tgt(temp(GPU,"temp1"),"GPU edge"),tgt(temp(GPU,"temp3"),"GPU memory"),
+   tgt(DIMM_MAX,"hottest DIMM"),tgt(SSD_MAX,"hottest SSD"),tgt(ROOM,"room")],0,24,unit="celsius",min=20,fill=0,calcs=["mean","max","lastNotNull"],
+   desc="Absolute readings on one scale. Limits: CPU 89, GPU hotspot 110, GPU memory ~105, DIMMs 60 (they corrupted data at 72), SSDs ~80.",
+   overrides=[by_name("CPU",custom__lineWidth=3,color={"mode":"fixed","fixedColor":"orange"}),dashed("room","text")])
+y+=8
+
 # ── Cooling ──
 row("Cooling")
 ts("DIMMs vs Case Fans",[tgt(temp(c),n) for c,n in DIMMS]+[tgt(FANS,"case fans")],0,12,unit="celsius",thresholds=[(60,"red")],
@@ -111,9 +131,7 @@ bar("Peak Temperatures in Range",[tgt(f'max_over_time({temp(CPU)}[$__range])',"C
     tgt(f'max_over_time({temp(GPU,"temp3")}[$__range])',"GPU memory",instant=True),tgt(f'max_over_time({DIMM_MAX}[$__range:1m])',"DIMMs",instant=True),
     tgt(f'max_over_time(max(node_hwmon_temp_celsius{{chip=~"nvme_.*"}})[$__range:1m])',"SSDs",instant=True)],12,12,unit="celsius",max=110,
     desc="The hottest each part got in the selected range, coloured against its own limit: CPU throttles at 89, GPU hotspot 110, GPU memory ~105, DIMMs fail past ~65, SSDs throttle at ~80.",
-    overrides=[by_name("CPU",thresholds=steps([(80,"orange"),(89,"red")])),by_name("GPU hotspot",thresholds=steps([(95,"orange"),(105,"red")])),
-               by_name("GPU memory",thresholds=steps([(90,"orange"),(100,"red")])),by_name("DIMMs",thresholds=steps([(55,"orange"),(60,"red")])),
-               by_name("SSDs",thresholds=steps([(70,"orange"),(80,"red")]))])
+    overrides=TEMP_LIMITS)
 y+=8
 
 # ── Power ──
