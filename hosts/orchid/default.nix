@@ -31,6 +31,7 @@
       ./system/win7-vm.nix
       ./system/cachyos-vm.nix
       ./system/session.nix
+      ./system/plasma.nix # KDE Plasma to try, kept off niri/mango
 
       # User accounts
       ./users/irene.nix

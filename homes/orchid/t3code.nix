@@ -24,7 +24,11 @@ in {
   xdg.desktopEntries.t3code = {
     name = "T3 Code (Beta)";
     comment = "Control surface for coding agents";
-    exec = "env T3CODE_HOME=${config.home.homeDirectory}/.t3-desktop t3code-desktop %U";
+    # --password-store: Electron picks the keyring by desktop, so under Plasma it
+    # asked KWallet for the key that encrypts the saved connections, which lives
+    # in gnome-keyring (the owner of org.freedesktop.secrets in every session
+    # here), and showed no projects. Pinned, it's the same store everywhere.
+    exec = "env T3CODE_HOME=${config.home.homeDirectory}/.t3-desktop t3code-desktop --password-store=gnome-libsecret %U";
     icon = "t3code";
     categories = ["Development"];
     settings.StartupWMClass = "com.t3tools.T3Code";

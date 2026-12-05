@@ -134,6 +134,15 @@ in {
       Service.RestartSec = 2;
     }))
     {wlsunset.Service.Restart = lib.mkForce "always";}
+    # Plasma (hosts/orchid/system/plasma.nix) reaches graphical-session.target
+    # too: keep ember's bar, idle/lock chain and wlroots-only clients out of it.
+    # (The HM modules of the last three already set WAYLAND_DISPLAY; kept.)
+    (lib.genAttrs ["noctalia" "niri-pip-follow"] (_: {
+      Unit.ConditionEnvironment = "!XDG_CURRENT_DESKTOP=KDE";
+    }))
+    (lib.genAttrs ["swayidle" "kanshi" "wlsunset"] (_: {
+      Unit.ConditionEnvironment = lib.mkForce ["WAYLAND_DISPLAY" "!XDG_CURRENT_DESKTOP=KDE"];
+    }))
     {
       # Linger is already enabled in hosts/orchid/system/t3code.nix.
       # Same UID and config as the GUI: torrent state and paths stay intact.

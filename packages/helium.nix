@@ -34,6 +34,11 @@
         "--password-store=basic"
         "--use-angle=vulkan"
         "--enable-features=Vulkan,VulkanFromANGLE,DefaultANGLEVulkan"
+        # Under XDG_CURRENT_DESKTOP=KDE (orchid's Plasma) Chromium would pick its
+        # Qt UI, which reads ember's AnimationDurationFactor=0 from kdeglobals as
+        # "animations off": reduced motion, no smooth wheel scrolling. GTK is
+        # what it already picks under niri/mango, so this changes nothing there.
+        "--ui-toolkit=gtk"
       ];
     }).overrideAttrs (old: {
       postInstall =
