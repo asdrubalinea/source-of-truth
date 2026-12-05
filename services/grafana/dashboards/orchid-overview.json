@@ -525,7 +525,7 @@
           "refId": "A"
         }
       ],
-      "description": "Average duty fan-control commands on the radiator and case headers (20 % floor; the pump is held at 100 % and left out)."
+      "description": "Average duty fan-control commands on the radiator and case headers (10 % floor; the pump follows the CPU alone and is left out)."
     },
     {
       "id": 9,
@@ -1423,7 +1423,7 @@
           "refId": "F"
         }
       ],
-      "description": "Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control holds the pump at 100 % (~2800). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row."
+      "description": "Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control runs the pump from ~1240 rpm (CPU at 60 \u00b0C or less) to ~2800 (80 \u00b0C). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row."
     },
     {
       "id": 22,

@@ -62,7 +62,7 @@ def temp(chip,sensor="temp1"): return f'node_hwmon_temp_celsius{{chip="{chip}",s
 
 DIMM_MAX='max(node_hwmon_temp_celsius{chip=~"i2c_.*"})'
 ROOM='max(govee_temperature_celsius)'
-FANS=f'avg(node_hwmon_pwm{{chip="{NCT}",sensor!="pwm1"}}) / 255 * 100'  # pwm1 is the pump, held at 100 %
+FANS=f'avg(node_hwmon_pwm{{chip="{NCT}",sensor!="pwm1"}}) / 255 * 100'  # pwm1 is the pump, on its own CPU curve
 GPU_W=f'sum(node_hwmon_power_average_watt{{chip="{GPU}"}})'
 CPU_W='sum(rate(node_rapl_package_joules_total[1m]))'
 WALL='max(tapo_power_watts)'
@@ -79,7 +79,7 @@ stat("CPU Temp",temp(CPU),9,3,unit="celsius",decimals=0,thresholds=[(80,"orange"
 stat("GPU Hotspot",temp(GPU,"temp2"),12,3,unit="celsius",decimals=0,thresholds=[(95,"orange"),(105,"red")],desc="Junction limit is 110 °C.")
 stat("Hottest DIMM",DIMM_MAX,15,3,unit="celsius",decimals=0,thresholds=[(55,"orange"),(60,"red")],
      desc="Keep below 60 °C. At 72 °C this kit corrupts data under sustained load (2026-10-09); fan-control ramps the case fans from 50 °C to full at 62 °C.")
-stat("Case Fans",FANS,18,3,unit="percent",decimals=0,thresholds=[(60,"orange"),(90,"red")],desc="Average duty fan-control commands on the radiator and case headers (20 % floor; the pump is held at 100 % and left out).")
+stat("Case Fans",FANS,18,3,unit="percent",decimals=0,thresholds=[(60,"orange"),(90,"red")],desc="Average duty fan-control commands on the radiator and case headers (10 % floor; the pump follows the CPU alone and is left out).")
 stat("Room",ROOM,21,3,unit="celsius",decimals=1,thresholds=[(26,"orange"),(30,"red")])
 y+=4
 stat("Uptime","node_time_seconds - node_boot_time_seconds",0,3,unit="s",spark=False)
@@ -106,7 +106,7 @@ ts("Heat Above Room",[tgt(f'{temp(CPU)} - on() group_left() {ROOM}',"CPU"),tgt(f
    desc="Each component minus the room temperature, so a hot afternoon doesn't look like a cooling problem. A rise here at the same load, over weeks, is dust or a drying paste.",calcs=["mean","max"])
 y+=8
 ts("Fan Speeds",[tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan1"}}',"AIO pump"),tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan2"}}',"radiator (3)"),tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan3"}}',"bottom (3)"),tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan4"}}',"VRM"),tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan5"}}',"side (2)"),tgt(f'node_hwmon_fan_rpm{{chip="{NCT}",sensor="fan7"}}',"rear exhaust")],0,12,unit="rpm",min=0,calcs=["mean","max","lastNotNull"],
-   desc="Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control holds the pump at 100 % (~2800). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row.")
+   desc="Measured speed of every header; all six have a fan since the 2026-12 rebuild, so 0 here means a stopped fan. fan-control runs the pump from ~1240 rpm (CPU at 60 °C or less) to ~2800 (80 °C). The GPU's own fans aren't here: its tach reads 0 under amdgpu, see the GPU row.")
 bar("Peak Temperatures in Range",[tgt(f'max_over_time({temp(CPU)}[$__range])',"CPU",instant=True),tgt(f'max_over_time({temp(GPU,"temp2")}[$__range])',"GPU hotspot",instant=True),
     tgt(f'max_over_time({temp(GPU,"temp3")}[$__range])',"GPU memory",instant=True),tgt(f'max_over_time({DIMM_MAX}[$__range:1m])',"DIMMs",instant=True),
     tgt(f'max_over_time(max(node_hwmon_temp_celsius{{chip=~"nvme_.*"}})[$__range:1m])',"SSDs",instant=True)],12,12,unit="celsius",max=110,
