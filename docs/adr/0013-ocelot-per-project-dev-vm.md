@@ -137,7 +137,9 @@ Shape, in the order the decisions depend on each other:
 - **State lives on a new `rpool/vms` dataset** mounted at `/var/lib/vms` with
   `com.sun:auto-snapshot=false`, and a tmpfiles rule handing irene a subdir —
   the shape `/var/lib/containers/rootless/irene` already has.
-- Guest defaults: 8 GiB, 4 cores, docker (not podman — rootless buys nothing
+- Guest defaults: 8 GiB, 4 cores (superseded 2026-11-30: every host CPU and
+  half its RAM, as ceilings returned through free page reporting; see
+  `docs/ocelot.md` §3.2), docker (not podman — rootless buys nothing
   inside a guest that is itself the boundary), plain nixpkgs kernel, state disk
   a sparse raw image.
 

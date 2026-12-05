@@ -24,10 +24,14 @@
   ];
 
   virtualisation = {
-    # memorySize is load-bearing twice: the memory-backend-memfd below MUST be
-    # the same size or QEMU refuses to start.
+    # Placeholders: the launcher's later -smp/-m override both, sizing each
+    # ocelot to the host it starts on (scripts/ocelot.sh, QEMU_OPTS).
     memorySize = 8192;
     cores = 4;
+
+    # qemu-vm's own memfd (id mem0) is fixed at memorySize; the launcher adds
+    # one sized to the host instead, and two mem0s refuse to start.
+    qemu.enableSharedMemory = false;
 
     # An ocelot is entered over ssh. This also puts the guest console on stdio,
     # which is what makes `journalctl --user -u ocelot-<name>` show the boot.
@@ -64,16 +68,6 @@
     # defaulting it, and the type is a list, so [] would concatenate with the
     # SLiRP netdev — the guest comes up with two cards and passt is not one.
     qemu.networkingOptions = lib.mkForce [];
-
-    qemu.options = [
-      # vhost-user (what virtiofsd speaks) needs the guest's RAM mappable by
-      # another process, which a plain -m allocation is not. size MUST equal
-      # memorySize above.
-      "-object"
-      "memory-backend-memfd,id=mem0,size=8192M,share=on"
-      "-machine"
-      "memory-backend=mem0"
-    ];
 
     fileSystems = {
       # `ro` is belt-and-braces — virtiofsd is started with --readonly too.
@@ -174,6 +168,18 @@
   services.journald.settings.Journal = {
     ForwardToConsole = true;
     MaxLevelConsole = "warning";
+  };
+
+  # Free page reporting (the launcher's balloon) returns only what the guest
+  # frees, and the guest frees page cache only when it runs out of memory, so it
+  # would settle at its ceiling. The host already caches every file behind that
+  # cache (the store via virtiofsd, the state image via QEMU), so the guest's
+  # copy is redundant.
+  systemd.services.drop-caches = {
+    description = "Drop the page cache so free page reporting hands it back";
+    serviceConfig.Type = "oneshot";
+    script = "echo 1 > /proc/sys/vm/drop_caches";
+    startAt = "*:0/5";
   };
 
   # The reason an ocelot exists. Not rootless podman: rootless buys nothing

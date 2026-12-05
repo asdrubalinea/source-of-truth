@@ -264,7 +264,7 @@ wait_for_socket() {
 # The body of the transient unit. Not a user-facing subcommand: it expects to be
 # PID 1-ish of its own cgroup with the guest already created.
 do_run() {
-  local name="$1" sd rd project port stage socket binds=() entry
+  local name="$1" sd rd project port stage socket binds=() entry cpus mem
   sd="$(state_dir "$name")"
   rd="$(run_dir "$name")"
   project="$(cat "$sd/project")"
@@ -352,10 +352,22 @@ do_run() {
     wait_for_socket "$socket" || die "$socket never appeared"
   done
 
-  # Everything that differs per ocelot. qemu-vm bakes the rest (memory, cores,
-  # the memfd backend vhost-user needs, the kernel and the append line); see
-  # hosts/ocelot/default.nix.
+  # Every host CPU and half the host's RAM, as ceilings rather than a carve-out:
+  # vCPUs are unpinned threads that sleep when idle, the memfd is backed only
+  # where the guest has touched it, and free page reporting hands back what the
+  # guest frees. These -smp/-m come after qemu-vm's baked ones, so they win.
+  # vhost-user (virtiofsd) needs the RAM in a shared memfd, whose size MUST
+  # equal -m or QEMU refuses to start.
+  cpus="$(nproc)"
+  mem="$(awk '/^MemTotal:/ {print int($2 / 2097152)}' /proc/meminfo)G"
+
+  # Everything that differs per ocelot or per host. qemu-vm bakes the rest (the
+  # kernel and the append line); see hosts/ocelot/default.nix.
   export QEMU_OPTS="\
+-smp $cpus -m $mem \
+-object memory-backend-memfd,id=mem0,size=$mem,share=on \
+-machine memory-backend=mem0 \
+-device virtio-balloon-pci,free-page-reporting=on \
 -chardev socket,id=vstore,path=$rd/store.sock \
 -device vhost-user-fs-pci,chardev=vstore,tag=nix-store \
 -chardev socket,id=vhost,path=$rd/host.sock \
