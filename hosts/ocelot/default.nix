@@ -171,10 +171,10 @@
   # aspirational, warnings and above have to reach the console; the default
   # sends them only to the guest's own journal, unreachable exactly when it
   # matters (sshd down).
-  services.journald.extraConfig = ''
-    ForwardToConsole=yes
-    MaxLevelConsole=warning
-  '';
+  services.journald.settings.Journal = {
+    ForwardToConsole = true;
+    MaxLevelConsole = "warning";
+  };
 
   # The reason an ocelot exists. Not rootless podman: rootless buys nothing
   # inside a guest that is itself the boundary, and the daemon's images are what
