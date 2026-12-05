@@ -77,6 +77,22 @@ in {
     # T3 Code lives in desktop/t3code.nix (package + theme + settings),
     # imported by both homes.
 
+    # Orca (onorca.dev): GUI for running a fleet of parallel coding agents.
+    # resources/agent-browser-linux-x64 is also uploaded to SSH hosts and
+    # checked against orcad-template.json's browserSha256, so the package's
+    # autoPatchelf of it fails every SSH connect ("browser checksum mismatch").
+    # Put the upstream file back; locally it then runs through nix-ld.
+    # shortcut: drop this once llm-agents excludes the file from autoPatchelf.
+    (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.orca.overrideAttrs (old: {
+      postFixup =
+        old.postFixup
+        + ''
+          install -m 0755 opt/Orca/resources/agent-browser-linux-x64 "$out/lib/Orca/resources/agent-browser-linux-x64"
+          grep -q "$(sha256sum "$out/lib/Orca/resources/agent-browser-linux-x64" | cut -d' ' -f1)" \
+            "$out/lib/Orca/resources/orcad-template/orcad-template.json"
+        '';
+    }))
+
     # --- Desktop integration ---
     appimage-run # run AppImages via Nix
     blueman
