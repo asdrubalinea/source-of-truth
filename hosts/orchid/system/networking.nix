@@ -12,6 +12,7 @@
     "teams"
     "bofrost"
     "sales-league-cchbc"
+    "sorgenia-challenge"
   ];
 
   devWorkspaces = [
