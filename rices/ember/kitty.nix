@@ -42,14 +42,6 @@ lib.mkIf config.rices.ember.enable {
       hide_window_decorations = true;
       enable_audio_bell = false;
 
-      # A fading trail when the cursor jumps 2+ cells (a search hit, a pane
-      # switch), so the eye can follow where it went; typing never triggers
-      # it, and it is lit only while moving. kitty-only: the other three
-      # terminals have no equivalent.
-      cursor_trail = 3;
-      cursor_trail_decay = "0.1 0.4";
-      cursor_trail_start_threshold = 2;
-
       # The tab bar, ported from ./wezterm.nix: " 3 title ● " as text on the
       # buffer's ground, focus carried by text value (colours in extraConfig).
       tab_bar_style = "separator";
