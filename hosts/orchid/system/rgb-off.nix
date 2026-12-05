@@ -19,4 +19,18 @@
       ExecStart = "${pkgs.openrgb}/bin/openrgb --noautoconnect --config /run/openrgb --mode direct --color 000000";
     };
   };
+
+  # Then the DIMMs, the GPU and the board light up by how hot the box is (rgb-heat.py
+  # has the scale); anything else stays off.
+  systemd.services.rgb-heat = {
+    description = "Colour the LEDs by system temperature";
+    wantedBy = ["multi-user.target"];
+    after = ["rgb-off.service"];
+    serviceConfig = {
+      RuntimeDirectory = "rgb-heat";
+      ExecStart = "${pkgs.python3}/bin/python3 ${./rgb-heat.py} ${pkgs.openrgb}/bin/openrgb";
+      Restart = "on-failure";
+      RestartSec = 30;
+    };
+  };
 }
