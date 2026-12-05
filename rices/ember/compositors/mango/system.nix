@@ -1,5 +1,7 @@
 {
+  config,
   inputs,
+  lib,
   pkgs,
   ...
 }:
@@ -22,6 +24,30 @@
     # idle are all one derivation.
     package = pkgs.mango;
   };
+
+  # The package's session runs bare `mango`, and nothing stops
+  # mango-session.target when it exits (niri-session does that for niri). So
+  # graphical-session.target outlived the logout, noctalia & co restart-looped
+  # every 2s and latched onto whichever compositor came up next (2026-12-01,
+  # noctalia inside Plasma). Shadow that entry with one that tears the session
+  # down on the way out: sessionData.desktops lndirs the session packages in
+  # list order and keeps the first file of a name, hence mkBefore.
+  services.displayManager.sessionPackages = lib.mkBefore [
+    ((pkgs.writeTextDir "share/wayland-sessions/mango.desktop" ''
+        [Desktop Entry]
+        Type=Application
+        Name=Mango
+        Comment=mango WM
+        DesktopNames=mango;wlroots
+        Exec=${pkgs.writeShellScript "mango-session" ''
+          ${config.programs.mango.package}/bin/mango "$@"
+          rc=$?
+          ${config.systemd.package}/bin/systemctl --user stop graphical-session.target
+          exit $rc
+        ''}
+      '')
+      // {providedSessions = ["mango"];})
+  ];
 
   # NOTE: this module also sets `xdg.portal.wlr.enable = mkDefault true` and adds
   # xdg-desktop-portal-wlr system-wide, which is present in the niri session too.
