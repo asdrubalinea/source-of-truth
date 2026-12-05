@@ -29,6 +29,12 @@
            ARC to ~2 GiB before the start, and stops llama-cpp. -->
       <memory unit='GiB'>48</memory>
       <currentMemory unit='GiB'>48</currentMemory>
+      <!-- Shared, because virtiofs needs it; still on 2 MiB pages through
+           the shmem_enabled line below. -->
+      <memoryBacking>
+        <source type='memfd'/>
+        <access mode='shared'/>
+      </memoryBacking>
       <vcpu placement='static'>${toString pt.guestThreads}</vcpu>
       <iothreads>1</iothreads>
     ${pt.cputune}
@@ -81,6 +87,15 @@
           <readonly/>
           <boot order='2'/>
         </disk>
+        <!-- The folder FreeBSD shares (./bsd-vms.nix creates it), read-only:
+             virtiofsd refuses the writes, so a remount in the guest can't
+             lift it. Guest fstab: `host /mnt/host virtiofs ro,nofail 0 0`. -->
+        <filesystem type='mount' accessmode='passthrough'>
+          <driver type='virtiofs'/>
+          <source dir='/home/irene/share'/>
+          <target dir='host'/>
+          <readonly/>
+        </filesystem>
         <interface type='network'>
           <mac address='52:54:00:0b:5d:03'/>
           <source network='default'/>
@@ -138,5 +153,14 @@ in {
 
   services.displayManager.sessionPackages = [(pt.sessionEntry name "CachyOS")];
 
-  systemd.tmpfiles.rules = ["d ${dir} 0755 root root -"];
+  # So libvirt finds virtiofsd for the shared folder.
+  virtualisation.libvirtd.qemu.vhostUserPackages = [pkgs.virtiofsd];
+
+  systemd.tmpfiles.rules = [
+    "d ${dir} 0755 root root -"
+    # The guest's shared (memfd) RAM is shmem, which defaults to `never` huge
+    # pages; within_size gives it the 2 MiB pages anonymous THP gives win11.
+    # tmpfs mounts, the root included, have their own huge= option.
+    "w /sys/kernel/mm/transparent_hugepage/shmem_enabled - - - - within_size"
+  ];
 }

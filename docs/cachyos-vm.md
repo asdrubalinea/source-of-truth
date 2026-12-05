@@ -15,6 +15,7 @@ Config: `hosts/orchid/system/cachyos-vm.nix`.
 | Disk | `/var/lib/vms/cachyos/disk.raw`, 256 GiB sparse, `vda` |
 | Installer | `/var/lib/vms/iso/cachyos.iso` |
 | Network | virtio on the libvirt `default` NAT, host at `192.168.122.1` |
+| Shared folder | `/home/irene/share`, read-only over virtiofs, tag `host` |
 | Firmware | OVMF, Secure Boot off, no TPM |
 
 ## Setup
@@ -32,6 +33,18 @@ Config: `hosts/orchid/system/cachyos-vm.nix`.
    `virsh domifaddr cachyos --source agent` then work from the host.
 
 The ISO can stay where it is afterwards: the disk boots first.
+
+## The shared folder
+
+`/home/irene/share` on the host (the folder FreeBSD gets too), read-only:
+virtiofsd itself refuses writes, so the guest can't remount it read-write.
+In CachyOS, add to `/etc/fstab`:
+
+    host /mnt/host virtiofs ro,nofail 0 0
+
+virtiofs needs the guest's RAM to be shared memory, so the domain backs it with
+a memfd, and the host sets `shmem_enabled` to `within_size` so that memory
+still gets 2 MiB pages.
 
 ## The SanDisk SSD
 
