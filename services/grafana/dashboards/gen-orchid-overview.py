@@ -184,7 +184,7 @@ ts("Temperatures",[tgt(temp(GPU,"temp2"),"hotspot"),tgt(temp(GPU,"temp1"),"edge"
 ts("Hotspot − Edge",[tgt(f'{temp(GPU,"temp2")} - ignoring(sensor) {temp(GPU,"temp1")}',"delta")],8,8,unit="celsius",thresholds=[(25,"orange"),(35,"red")],
    desc="A delta that is high at moderate power, or that climbs over weeks, is paste or mount. Short spikes during power bursts are thermal lag and normal.")
 ts("Power vs Cap",[tgt(f'node_hwmon_power_average_watt{{chip="{GPU}"}}',"power"),tgt(f'node_hwmon_power_cap_watt{{chip="{GPU}"}}',"cap")],16,8,unit="watt",min=0,
-   desc="The cap (297 W, set by LACT in hosts/orchid/hardware.nix; stock 330 W) is the only thermal lever: the fans are already at 100 % under sustained load.",overrides=[dashed("cap","red")])
+   desc="The cap (330 W, the card's stock, set by LACT in hosts/orchid/hardware.nix) is what limits it: in the 2026-12 case the junction holds ~89 °C there with the card's fans near 40 %.",overrides=[dashed("cap","red")])
 y+=8
 ts("Clocks",[tgt(f'node_hwmon_freq_freq_mhz{{chip="{GPU}",sensor="sclk"}} * 1e6',"core"),tgt(f'node_hwmon_freq_freq_mhz{{chip="{GPU}",sensor="mclk"}} * 1e6',"memory")],0,8,unit="hertz",fill=0)
 ts("Fan Duty",[tgt(f'node_hwmon_pwm{{chip="{GPU}"}} / 255 * 100',"fan duty")],8,8,unit="percent",min=0,max=100,

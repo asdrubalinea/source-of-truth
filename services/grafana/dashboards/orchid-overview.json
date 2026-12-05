@@ -3680,7 +3680,7 @@
           "refId": "B"
         }
       ],
-      "description": "The cap (297 W, set by LACT in hosts/orchid/hardware.nix; stock 330 W) is the only thermal lever: the fans are already at 100 % under sustained load."
+      "description": "The cap (330 W, the card's stock, set by LACT in hosts/orchid/hardware.nix) is what limits it: in the 2026-12 case the junction holds ~89 \u00b0C there with the card's fans near 40 %."
     },
     {
       "id": 55,
