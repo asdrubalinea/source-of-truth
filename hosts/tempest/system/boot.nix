@@ -1,16 +1,23 @@
 {pkgs, ...}: {
-  services.scx = {
+  services.scx-loader = {
     # sched_ext. scx_lavd is interactive-focused with power awareness:
     # --autopower eases off on battery and biases work to the Zen5c compact
     # cores. A faulting scheduler transparently falls back to the in-kernel one,
     # so this is one-line reversible.
     #
     # While loaded it governs EVERY task, so the kernel variant below is only
-    # the fallback — `scheduler` here is the lever, not the kernel choice.
-    # Runtime check: /sys/kernel/sched_ext/state and .../root/ops.
+    # the fallback — `default_sched` here is the lever, not the kernel choice.
+    # Runtime check: /sys/kernel/sched_ext/state and .../root/ops, or `scxctl get`.
+    #
+    # scx_loader starts default_sched in Auto mode; auto_mode replaces lavd's
+    # built-in Auto flags (`--autopilot --pinned-slice-us 500`), it does not
+    # append to them. `scxctl switch -m <mode>` changes mode at runtime, and
+    # the other modes keep upstream's flags.
     enable = true;
-    scheduler = "scx_lavd";
-    extraArgs = ["--autopower"];
+    config = {
+      default_sched = "scx_lavd";
+      scheds.scx_lavd.auto_mode = ["--autopower"];
+    };
   };
 
   boot = {
