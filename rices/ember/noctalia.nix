@@ -7,7 +7,7 @@
 }: {
   imports = [inputs.noctalia.homeModules.default];
 
-  config = lib.mkIf config.rices.ember.enable {
+  config = lib.mkIf (config.rices.ember.enable && config.rices.ember.shell == "noctalia") {
     # Noctalia is the shell leg of the NNN stack: bar, launcher, notifications,
     # wallpaper. It replaced waybar and took the launcher role off tofi (which
     # stays as the rice's *menu* widget). It supersedes mako too, so force mako

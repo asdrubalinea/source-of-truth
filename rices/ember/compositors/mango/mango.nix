@@ -305,7 +305,11 @@ in {
           [
             # Terminal, launcher, apps
             "SUPER,Return,spawn,${kitty}"
-            "SUPER,space,spawn,noctalia msg panel-toggle launcher"
+            (
+              if cfg.shell == "dms"
+              then "SUPER,space,spawn,dms ipc call spotlight toggle"
+              else "SUPER,space,spawn,noctalia msg panel-toggle launcher"
+            )
             "SUPER,b,spawn,${pkgs.blueman}/bin/blueman-manager"
             "SUPER,p,spawn,${pkgs.pavucontrol}/bin/pavucontrol"
             "SUPER,n,spawn,${pkgs.kdePackages.dolphin}/bin/dolphin"

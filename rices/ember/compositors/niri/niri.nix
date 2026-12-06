@@ -470,12 +470,10 @@ in
           # Same key as before; now drives Noctalia's launcher instead of tofi.
           # v5 IPC: `noctalia msg <command>` replaced `noctalia-shell ipc call …`;
           # the launcher panel is toggled via the generic panel-toggle handler.
-          "Mod+Space".action.spawn = [
-            "noctalia"
-            "msg"
-            "panel-toggle"
-            "launcher"
-          ];
+          "Mod+Space".action.spawn =
+            if config.rices.ember.shell == "dms"
+            then ["dms" "ipc" "call" "spotlight" "toggle"]
+            else ["noctalia" "msg" "panel-toggle" "launcher"];
 
           "Mod+B".action.spawn = ["${pkgs.blueman}/bin/blueman-manager"];
           "Mod+P".action.spawn = ["${pkgs.pavucontrol}/bin/pavucontrol"];
@@ -604,6 +602,12 @@ in
           # match, since v4 carried a per-output namespace suffix and v5 doesn't.
           {
             matches = [{namespace = "^noctalia-wallpaper";}];
+            place-within-backdrop = true;
+          }
+          # The same for DMS (rices.ember.shell = "dms"): its wallpaper layer
+          # is the bare `quickshell` namespace, the blurred copy dms:blurwallpaper.
+          {
+            matches = [{namespace = "^quickshell$";} {namespace = "^dms:blurwallpaper$";}];
             place-within-backdrop = true;
           }
         ];

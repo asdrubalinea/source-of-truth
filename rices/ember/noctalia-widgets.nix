@@ -16,7 +16,7 @@
     exec ${noctalia} msg config-set bar.default.position "'$pos'"
   '';
 in
-  lib.mkIf cfg.enable {
+  lib.mkIf (cfg.enable && cfg.shell == "noctalia") {
     # Bar layout, merged into Noctalia's config.toml.
     #
     # v4→v5 REGRESSION: v5's `custom_button` only runs a command on click — it

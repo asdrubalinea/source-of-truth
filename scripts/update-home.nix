@@ -18,7 +18,8 @@
       zen-browser \
       emacs-overlay \
       stylix \
-      hyprland
+      hyprland \
+      dms
 
     popd
   '';

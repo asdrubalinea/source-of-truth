@@ -11,6 +11,7 @@
     ./swayidle.nix
     ./noctalia.nix
     ./noctalia-widgets.nix
+    ./dms.nix
     ./wallpaper
     ./stylix.nix
     ./qt.nix
@@ -62,6 +63,17 @@
     # one off removes its session entry and config, and changes nothing else.
     niri.enable = lib.mkEnableOption "the niri compositor layer";
     mango.enable = lib.mkEnableOption "the mango compositor layer";
+
+    # Which shell supplies bar, launcher, notifications and wallpaper. Unlike
+    # the compositors this IS pick-one: both claim org.freedesktop.Notifications
+    # and draw a wallpaper. Swaps only the shell leg — swaylock, swayidle, kanshi,
+    # wlsunset and tofi stay. Each compositor layer branches on it for its
+    # launcher key; nothing else outside ./noctalia*.nix and ./dms.nix reads it.
+    shell = lib.mkOption {
+      type = lib.types.enum ["noctalia" "dms"];
+      default = "noctalia";
+      description = "The desktop shell: noctalia (./noctalia.nix) or Dux Modular Shell (./dms.nix).";
+    };
 
     internalOutput = lib.mkOption {
       type = lib.types.str;

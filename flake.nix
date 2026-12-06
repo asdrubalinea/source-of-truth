@@ -78,6 +78,13 @@
       # No `follows`: noctalia.cachix.org only has paths built against its own
       # nixpkgs pin, and the fallback is a full local Quickshell build.
     };
+    # Dux Modular Shell (ex-DankMaterialShell), the ember rice's alternative to
+    # noctalia, picked per home by `rices.ember.shell`. Builds its own Quickshell
+    # from source either way (no cache), so `follows` costs nothing.
+    dms = {
+      url = "github:duxlabs-dev/dux-shell/stable";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     stylix = {
       url = "github:danth/stylix";
       inputs.nixpkgs.follows = "nixpkgs";

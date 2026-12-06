@@ -2,6 +2,7 @@
   inputs,
   pkgs,
   lib,
+  config,
   ...
 }: let
   # SDRangel's OpenGL widgets segfault under Qt's Wayland plugin, which the
@@ -164,7 +165,7 @@ in {
   # non-compositor reason now retries forever; `journalctl --user -u <unit>` is
   # where that shows up.
   systemd.user.services = lib.mkMerge [
-    (lib.genAttrs ["swayidle" "kanshi" "wlsunset" "noctalia" "wayland-pipewire-idle-inhibit"] (_: {
+    (lib.genAttrs ["swayidle" "kanshi" "wlsunset" config.rices.ember.shell "wayland-pipewire-idle-inhibit"] (_: {
       Unit.StartLimitIntervalSec = 0;
       Service.RestartSec = 2;
     }))
