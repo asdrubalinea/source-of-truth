@@ -10,8 +10,11 @@ mean is of the other two. It is smoothed over ~15 s so the X3D's short Tctl spik
 (opening an app) don't flash the sticks.
 
 OpenRGB's CLI detects devices on every call, so it runs with every detector off but these
-three devices' (~1 s a call), and only when the colour changes. The 9070 XT is found
-through amdgpu's i2c bus, so while a VM has the card it is simply not there.
+three devices' (~1 s a call). That caps it at about one update a second, so it fades
+instead: each second it moves at most 1/100 of the scale toward the target, so idle to
+full load is a ~1 min sweep through every shade. A real 30 fps fade would need OpenRGB's
+server, which would hold the 9070 XT's i2c bus open while a VM takes the card. The
+9070 XT is found through amdgpu's i2c bus, so while a VM has the card it is simply not there.
 """
 
 import glob
@@ -87,14 +90,16 @@ def main():
     cfg["Detectors"]["detectors"] = {k: k in DETECTORS for k in cfg["Detectors"]["detectors"]}
     json.dump(cfg, open(path, "w"))
 
-    smooth, last = None, None
+    smooth, shown, last = None, None, None
     while True:
+        t0 = time.monotonic()
         h = heat()[0]
-        smooth = h if smooth is None else smooth + 0.3 * (h - smooth)
-        c = colour(round(smooth * 40) / 40)  # 40 steps, so it calls OpenRGB only on a visible change
+        smooth = h if smooth is None else smooth + (h - smooth) / 15  # ~15 s mean at 1 s a step
+        shown = smooth if shown is None else shown + max(-0.01, min(0.01, smooth - shown))
+        c = colour(round(shown * 100) / 100)
         if c != last and run("--mode", "direct", "--color", c):
             last = c
-        time.sleep(5)
+        time.sleep(max(0, 1 - (time.monotonic() - t0)))
 
 
 if __name__ == "__main__":
