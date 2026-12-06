@@ -141,6 +141,7 @@ in {
       '';
     };
   };
+
   # Whether S3 keeps the margins is untested; re-applying is harmless.
   powerManagement.resumeCommands = lib.mkIf config.hardware.cpu.amd.ryzen-smu.enable ''
     ${config.systemd.package}/bin/systemctl restart curve-optimizer.service
