@@ -1104,11 +1104,11 @@
     "lights": {
       "flake": false,
       "locked": {
-        "lastModified": 1794859945,
-        "narHash": "sha256-8QDGcxd1fhwzAFH6mXQqQoY6KPHIM+eRQlTlmkYrA04=",
+        "lastModified": 1796489389,
+        "narHash": "sha256-4sm9/pGEZKTszGdbWrWIhB+jcqv7BQtdlKETEucEVVs=",
         "owner": "asdrubalinea",
         "repo": "lights",
-        "rev": "19d4b4565f891f4073fc457c5613e0ad17d40661",
+        "rev": "0a4b217b91d46f1d752544bf59a2058ab03588b5",
         "type": "github"
       },
       "original": {

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Colour every LED in orchid (the DIMMs, the 9070 XT's fans and side strip, the board's
-underglow and its RGB headers) by how hot the whole box is: light blue at idle,
+underglow and its RGB headers) by how hot the whole box is: Miku teal (#39C5BB, her hair) at idle,
 green, yellow and orange on the way up, fire red with everything at its worst.
 
 The heat is the mean of three parts, each scaled from its idle reading to the worst
@@ -22,7 +22,7 @@ import sys
 import time
 
 DETECTORS = ("Corsair DRAM", "Corsair Vengeance RGB DRAM", "Gigabyte Radeon RX 9070 XT GAMING OC", "ASRock Polychrome USB")
-STOPS = [(0.0, (0, 160, 255)),   # light blue
+STOPS = [(0.0, (57, 197, 187)),  # Miku teal, #39C5BB
          (0.33, (0, 255, 80)),   # green
          (0.6, (255, 200, 0)),   # yellow
          (0.8, (255, 90, 0)),    # orange
@@ -64,7 +64,7 @@ def colour(h):
 
 
 def main():
-    assert (colour(0), colour(0.6), colour(1)) == ("00A0FF", "FFC800", "FF0F00")
+    assert (colour(0), colour(0.6), colour(1)) == ("39C5BB", "FFC800", "FF0F00")
     if "--once" in sys.argv:
         h, parts = heat()
         print(f"cpu/gpu/dimm {[p[0] for p in parts]} -> heat {h:.2f} -> {colour(h)}")

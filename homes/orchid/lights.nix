@@ -27,27 +27,29 @@
 in {
   home.packages = [lights];
 
-  # The strip's default look: `vice static`, the Vice City sunset held as one
-  # frame. Not the animated `vice`: the strip flashes on every frame it is sent.
-  systemd.user.services.lights-vice-static = {
+  # The strip's default look: Miku teal (#39C5BB, hue 176 / saturation 71), the
+  # same colour as the case LEDs at idle (hosts/orchid/system/rgb-heat.py), on
+  # lights' calibrated base, dim at the front and full at the back. `vice static`
+  # is the Vice City sunset held as one frame, if that look is wanted back.
+  systemd.user.services.lights-miku = {
     Unit = {
-      Description = "Vice City sunset on the desk light strip";
+      Description = "Miku teal on the desk light strip";
       After = ["graphical-session.target"];
     };
     Service = {
       Type = "oneshot";
-      ExecStart = "-${pkgs.coreutils}/bin/timeout 15 ${lights}/bin/vice static"; # `-`: a strip off at the wall is not a failed login
+      ExecStart = "-${pkgs.coreutils}/bin/timeout 15 ${lights}/bin/lights 176 71"; # `-`: a strip off at the wall is not a failed login
     };
     Install.WantedBy = ["graphical-session.target"];
   };
 
   # The same 120s as the rice's panels-off timer, so the desk goes dark with the
-  # screens and comes back with them, back on the Vice City sunset.
+  # screens and comes back with them, back in Miku teal.
   services.swayidle.timeouts = [
     {
       timeout = 120;
       command = lights-cmd 15 "lights off";
-      resumeCommand = lights-cmd 15 "vice static";
+      resumeCommand = lights-cmd 15 "lights 176 71";
     }
   ];
 
