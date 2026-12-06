@@ -216,6 +216,14 @@
             mountpoint = "/var/lib/vms/freebsd";
             options.recordsize = "64K";
           };
+          # A macOS VM's disk, created by hand and used by no host config yet;
+          # declared so a reinstall keeps the layout. 64K like its siblings.
+          # Live orchid: sudo zfs create -o recordsize=64K rpool/vms/macos
+          "vms/macos" = {
+            type = "zfs_fs";
+            mountpoint = "/var/lib/vms/macos";
+            options.recordsize = "64K";
+          };
 
           # Half a terabyte of re-fetchable NARs, so its own dataset: never on
           # the tmpfs root, never in a snapshot, and unable to starve the pool —
