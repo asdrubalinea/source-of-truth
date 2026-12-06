@@ -178,6 +178,16 @@ in {
     DBX_CONTAINER_MANAGER = "podman";
   };
 
+  # Cargo's intermediate artifacts (deps, incremental, fingerprints: GBs per
+  # build) go to ~/.cache, its own unsnapshotted dataset (disks/orchid.nix),
+  # instead of each project's target/ in snapshotted ~/src. One dir per
+  # workspace, so projects don't share a build lock; target/ keeps only the
+  # final binaries. Needs cargo >= 1.91; older ones warn and ignore it.
+  home.file.".cargo/config.toml".text = ''
+    [build]
+    build-dir = "/home/irene/.cache/cargo-build/{workspace-path-hash}"
+  '';
+
   programs.emacs = {
     enable = false;
     package = pkgs.emacs-pgtk;
