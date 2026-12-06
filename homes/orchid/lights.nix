@@ -24,6 +24,12 @@
   # error on every idle. The bound is per caller: the before-sleep hook gets a
   # tighter one, since it holds up a suspend.
   lights-cmd = seconds: cmd: "${pkgs.coreutils}/bin/timeout ${toString seconds} ${lights}/bin/${cmd} || true";
+
+  # Playing on the PS5 (ps5-audio's loopback unit up) is sitting at the desk with
+  # no keyboard input, so the idle timers fire; the lights stay on then. Checked
+  # when the timer fires: starting or stopping ps5-audio mid-idle changes nothing
+  # until the next idle.
+  unless-ps5 = cmd: "${pkgs.systemd}/bin/systemctl --user --quiet is-active ps5-audio || ${cmd}";
 in {
   home.packages = [lights];
 
@@ -48,8 +54,15 @@ in {
   services.swayidle.timeouts = [
     {
       timeout = 120;
-      command = lights-cmd 15 "lights off";
+      command = unless-ps5 (lights-cmd 15 "lights off");
       resumeCommand = lights-cmd 15 "lights 176 71";
+    }
+    {
+      # The case LEDs follow: the root rgb-heat service turns them black while
+      # this file exists (hosts/orchid/system/rgb-heat.py).
+      timeout = 120;
+      command = unless-ps5 "${pkgs.coreutils}/bin/touch $XDG_RUNTIME_DIR/case-leds-off";
+      resumeCommand = "${pkgs.coreutils}/bin/rm -f $XDG_RUNTIME_DIR/case-leds-off";
     }
   ];
 

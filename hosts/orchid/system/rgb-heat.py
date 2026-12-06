@@ -15,6 +15,10 @@ instead: each second it moves at most 1/100 of the scale toward the target, so i
 full load is a ~1 min sweep through every shade. A real 30 fps fade would need OpenRGB's
 server, which would hold the 9070 XT's i2c bus open while a VM takes the card. The
 9070 XT is found through amdgpu's i2c bus, so while a VM has the card it is simply not there.
+
+All of them go dark while a /run/user/*/case-leds-off file exists: swayidle creates it when
+the screens and the desk strip go off for idle, and removes it when they come back
+(homes/orchid/lights.nix).
 """
 
 import glob
@@ -96,7 +100,7 @@ def main():
         h = heat()[0]
         smooth = h if smooth is None else smooth + (h - smooth) / 15  # ~15 s mean at 1 s a step
         shown = smooth if shown is None else shown + max(-0.01, min(0.01, smooth - shown))
-        c = colour(round(shown * 100) / 100)
+        c = "000000" if glob.glob("/run/user/*/case-leds-off") else colour(round(shown * 100) / 100)
         if c != last and run("--mode", "direct", "--color", c):
             last = c
         time.sleep(max(0, 1 - (time.monotonic() - t0)))
