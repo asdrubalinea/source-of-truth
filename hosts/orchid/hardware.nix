@@ -63,6 +63,11 @@ in {
   # Tried 231 W (the card's minimum) on 2026-11-05: still powered off mid-
   # Cyberpunk ~47 min in, at ~350-400 W system draw, so the load is not the
   # cause (the RM750e is suspected). Back to 297.
+  # 2026-12-04: stock 330 W again. The PSU is now an RM850x, and in the new case
+  # (LF III 360, flipped case fans) the junction sat at 85-87 C at 297 W with
+  # the card's own fans at 36 %.
+  # 2026-12-05: trying -50 mV for games only (Strata, the workload that hung at
+  # -100, is stopped). Revert to 0 at the first gfx ring timeout or mode1 reset.
   services.lact.settings = {
     version = 7;
     daemon = {
@@ -73,8 +78,8 @@ in {
     apply_settings_timer = 5;
     gpus."1002:7550-1458:2424-0000:03:00.0" = {
       fan_control_enabled = false;
-      power_cap = 297.0;
-      voltage_offset = 0;
+      power_cap = 330.0;
+      voltage_offset = -50;
     };
     current_profile = null;
     auto_switch_profiles = false;

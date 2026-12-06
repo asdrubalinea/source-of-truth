@@ -11,12 +11,12 @@ edited in virt-manager is lost: change the nix file instead.
 |---|---|
 | CPU | 7 cores / 14 threads (host cores 1–7), `host-passthrough`, L3 passed through, no AMD-V (so no VBS) |
 | Host keeps | core 0: QEMU's emulator thread on cpu 0, the disk iothread on cpu 8, everything else on both |
-| RAM | 32 GiB, pinned for the VM's lifetime (VFIO) |
-| Disk | 1 TiB sparse raw file, `/var/lib/vms/win11/disk.raw` on `rpool/vms/win11`, virtio-blk from the first boot |
+| RAM | 48 GiB, pinned for the VM's lifetime (VFIO); the hook shrinks the ARC to ~2 GiB first so the host can spare it |
+| Disk | the whole 500 GB Crucial P5 Plus (`nvme1n1`, `/dev/disk/by-id/nvme-CT500P5PSSD8_2316407C5E2F`) as a block device, virtio-blk from the first boot. Until 2026-11-23 it was a 1 TiB sparse `disk.raw` on `rpool/vms/win11`; that was shrunk with `ntfsresize` and copied over. The old image and its `@pre-ssd` snapshot have since been deleted, so `rpool/vms/win11` is empty and there is no copy of Windows outside the Crucial. No ZFS snapshots, compression or LUKS on this disk any more |
 | GPU | `03:00.0` + `03:00.1`, handed over from amdgpu on start and given back on stop |
 | Firmware | OVMF with Secure Boot available (no Microsoft keys enrolled), swtpm TPM 2.0 |
 | Network | libvirt `default` NAT (`virbr0`, 192.168.122.0/24) |
-| USB | the chipset USB controller `0d:00.0` (Keychron Q4, Logitech receiver, TP-Link Bluetooth): the guest's while it runs |
+| USB | the chipset USB controller `1022:43f7`, `0e:00.0` today (KBDFans Agar Mini, Logitech receiver, TP-Link Bluetooth): the guest's while it runs; plus, as a single USB device, the 2 TB SanDisk Portable SSD `0781:55bb` (on the CPU's controller), if plugged in |
 
 ## How the GPU moves
 
@@ -34,7 +34,8 @@ start is refused, the session shows why and returns to the greeter on Enter.
 `--remember-session` then offers Windows 11 first next time, so pick mango or
 niri again for the desktop.
 
-The session is `win11-session` (`gaming-vm.nix`). It starts the domain,
+The session is `win11-session` (`passthrough-vm.nix`, shared with the
+[BSD VMs](bsd-vms.md)). It starts the domain,
 retrying a few times in case the compositor you just left still has the card
 open, then waits until the domain is shut off. Over ssh from tempest,
 `virsh -c qemu+ssh://irene@orchid/system start win11` works the same way, as
@@ -44,12 +45,21 @@ The card is shared with the host, not reserved at boot. While the VM is off,
 amdgpu drives it and llama-cpp and LACT work as usual. On `virsh start win11`:
 
 1. The libvirt hook (`/var/lib/libvirt/hooks/qemu.d/win11-gpu`) stops
-   `llama-cpp` and `lactd`. It then refuses the start if any other process
-   still has the card's DRM nodes open, because unbinding amdgpu under a live
-   client can hang the kernel. Then it pins every host slice to CPUs 0 and
+   `llama-cpp` and `lactd`. It refuses the start if another guest (a
+   BSD VM) already has the card, or if any other process
+   still has the card's DRM nodes or its HDMI audio's ALSA nodes open, because
+   unbinding amdgpu under a live client can hang the kernel, and unbinding
+   snd_hda_intel waits forever for the last one to close. (The greeter entry
+   stops wireplumber, which always holds the audio, before it starts the VM,
+   and starts it again when the VM stops.) Then it pins every host slice to CPUs 0 and
    8, and trades the host's power saving for the guest's latency: every
-   core's EPP to `performance`, PCIe ASPM off. The previous values are saved
-   in `/run/win11-host-tuning` and put back when the guest stops.
+   core's EPP to `performance`, PCIe ASPM off, and the ZFS ARC cap dropped
+   to just above its floor with the caches dropped, so the 48 GiB the guest
+   pins is free. Memory is then compacted so the guest gets 2 MiB pages, and
+   if there is still no room for the guest plus 2 GiB the start is refused
+   (the greeter entry shows the free and needed GiB). The previous values are
+   saved in `/run/win11-host-tuning` and put back when the guest stops, or
+   right away if the start was refused.
 2. libvirt (`managed='yes'`) unbinds `03:00.0`/`03:00.1` from
    amdgpu/snd_hda_intel and binds them to vfio-pci.
 
@@ -76,7 +86,7 @@ tuned for the guest at the host's expense:
   SynIC auto-EOI, so KVM's AVIC stays active and interrupts reach the vCPUs
   without a VM exit.
 - **Host power saving off for the VM's lifetime:** EPP `performance`, PCIe
-  ASPM off (the hook).
+  ASPM off, ARC shrunk to ~2 GiB (the hook).
 - **Devices:** a whole USB controller, a virtio-blk disk with its own
   iothread on `io_uring`, multi-queue vhost-net, no emulated VGA (with
   passthrough), no memory balloon, and guest memory on 2 MiB transparent huge
@@ -84,9 +94,8 @@ tuned for the guest at the host's expense:
 - **In Windows:** the High performance power plan (set by the answer file on a
   fresh install).
 
-Left out on purpose (reasons in the nix file): 1 GiB hugepages, moving
-kernel threads and IRQs off the guest cores, and `sync=disabled` on the
-dataset.
+Left out on purpose (reasons in the nix file): 1 GiB hugepages, and moving
+kernel threads and IRQs off the guest cores.
 
 To check from the host while Windows runs: `virsh -c qemu:///system
 qemu-agent-command win11 '{"execute":"guest-info"}'` answers when the agent
@@ -96,7 +105,8 @@ enabled".
 ## One-time setup
 
 ```sh
-# 1. The dataset for the disk (disko only creates it on a fresh install).
+# 1. The dataset for the install's scratch files (unattend.iso); the system
+#    disk itself is the Crucial NVMe. disko only creates it on a fresh install.
 sudo zfs create -o recordsize=64K rpool/vms/win11
 
 # 2. A Windows 11 ISO, under exactly this name. Pro or better: Home cannot host RDP.
@@ -116,14 +126,14 @@ already attached as the second CD drive. Put the ISO in place before running
 
 ```sh
 systemd-ask-password "Windows password:" | sudo install -m 600 /dev/stdin /persist/secrets/win11/password
-sudo win11-install            # add --wipe to erase an existing disk.raw and reinstall
+sudo win11-install            # add --wipe to erase the Crucial NVMe and reinstall
 ```
 
 `win11-install` installs in one pass, straight onto the virtio disk, using
 the same domain as daily use:
 
 1. It re-defines the domain from the repo (`systemctl restart win11-define`)
-   and creates a fresh 1 TiB sparse `disk.raw`.
+   and discards the whole Crucial NVMe (`blkdiscard`).
 2. It builds `unattend.iso`: the answer file with your password filled in,
    plus a `$WinPEDriver$` folder holding the `viostor` (disk) and `NetKVM`
    (network) drivers for Windows 11.
@@ -180,15 +190,18 @@ virsh -c qemu+ssh://irene@orchid/system domifaddr win11 --source arp
 ssh -L 3389:192.168.122.X:3389 orchid      # then RDP to localhost
 ```
 
-**Keyboard, mouse, Bluetooth.** The Keychron Q4, the Logitech receiver and the
+**Keyboard, mouse, Bluetooth.** The KBDFans Agar Mini, the Logitech receiver and the
 TP-Link UB500 Bluetooth adapter all sit on the chipset's USB controller
-(`0d:00.0`), and the whole controller is passed through (`usbDevs` in the nix
-file). Windows' own USB driver then talks to them, at the mouse's native
+(`1022:43f7`), and the whole controller is passed through (`usbDevs` in the nix
+file). `win11-define` finds its address by that ID at every boot: a card added
+or removed behind the chipset renumbers its buses, and the hard-coded
+`0d:00.0` this used to carry ended up pointing at the Ethernet controller,
+which Windows then got instead of the keyboard and mouse. Windows' own USB driver then talks to them, at the mouse's native
 polling rate, and anything plugged into those ports while Windows runs is
 Windows' too. The catch: the ports are fixed, not the devices. A keyboard
 moved to a port on another controller stays with the host. `lsusb -t` and
 `readlink -f /sys/bus/usb/devices/usbN` show which controller a port is on
-(`usb1`/`usb2` are `0d:00.0`). **While Windows runs, the host has no keyboard,
+(`usb1`/`usb2` are `0e:00.0` today). **While Windows runs, the host has no keyboard,
 mouse or Bluetooth.** If the guest hangs, ssh in from tempest and `virsh
 destroy win11`.
 
@@ -224,7 +237,9 @@ default, a managed save, is impossible with a VFIO device).
   from `/sys/class/dmi/id`). If the board is ever replaced, update those values.
 - **Start refused, "is still open":** the hook found a process holding the card.
   It prints that process, so stop it and retry. If it is niri or mango, the
-  desktop is running on the card: log out to the greeter first.
+  desktop is running on the card: log out to the greeter first. If it is
+  wireplumber (a `virsh start` by hand, not from the greeter), run
+  `systemctl --user stop wireplumber` first and `start` it after the VM stops.
 - **Card gone from the host after the VM stops** (`lspci -k -s 03:00.0` shows no
   driver, or amdgpu errors in `dmesg`): RDNA reset trouble. A host reboot gets
   it back. If it keeps happening, switch to dedicating the card: add

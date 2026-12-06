@@ -67,11 +67,21 @@
             annotations.summary = ''RAM at {{ $value | printf "%.0f" }} °C (keep below 60; it corrupted data at 72). Check the case fans and fan-control.'';
           }
           {
-            # GPU junction/memory and NVMe, against each sensor's own limit.
+            # GPU junction/memory and NVMe, against each sensor's own limit. A
+            # limit of 0 means unset (SYSTIN's, since the 2026-12 BIOS reset).
             alert = "NearThermalLimit";
-            expr = ''(node_hwmon_temp_celsius > node_hwmon_temp_crit_celsius - 5) * on(chip) group_left(chip_name) node_hwmon_chip_names * on(chip, sensor) group_left(label) node_hwmon_sensor_label'';
+            expr = ''(node_hwmon_temp_celsius > (node_hwmon_temp_crit_celsius > 0) - 5) * on(chip) group_left(chip_name) node_hwmon_chip_names * on(chip, sensor) group_left(label) node_hwmon_sensor_label'';
             for = "1m";
             annotations.summary = ''{{ $labels.chip_name }} {{ $labels.label }} at {{ $value | printf "%.0f" }} °C, within 5 °C of its limit.'';
+          }
+          {
+            # fan-control's 10 % floor keeps every fan above ~480 rpm (case fans
+            # ~490, VRM fan ~600, radiator ~720), and fan1 is the AIO pump, never below
+            # 20 % (~1240). The CPU already hit THERMTRIP once.
+            alert = "FanStopped";
+            expr = ''node_hwmon_fan_rpm{chip="platform_nct6775_656"} < 300 or node_hwmon_fan_rpm{chip="platform_nct6775_656",sensor="fan1"} < 1000'';
+            for = "2m";
+            annotations.summary = ''{{ $labels.sensor }} at {{ $value | printf "%.0f" }} rpm (fan1 AIO pump, fan2 radiator, fan3 bottom, fan4 VRM, fan5 side, fan7 rear). Check the cable and fan-control.'';
           }
           {
             alert = "NvmeCriticalWarning";

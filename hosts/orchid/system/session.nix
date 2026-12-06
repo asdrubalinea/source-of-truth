@@ -38,4 +38,17 @@
       user = "greeter";
     };
   };
+
+  # Helium's toolbar and tabs in a dark Miku teal: the hue of the case LEDs
+  # (rgb-heat.py) and the desk strip (homes/orchid/lights.nix), #39C5BB, at 16 %
+  # lightness. Chromium paints the frame in exactly this colour and derives the
+  # tabs from it, so #39C5BB itself was a glaring slab beside the dark pages and
+  # the dark bar, with dark text on it (2026-12-05). Helium is
+  # Chromium and reads /etc/chromium/policies, which is all this option writes: it
+  # installs no browser. A policy locks the colour on this machine only; tempest
+  # keeps whatever the roaming profile says.
+  programs.chromium = {
+    enable = true;
+    extraOpts.BrowserThemeColor = "#163B38";
+  };
 }

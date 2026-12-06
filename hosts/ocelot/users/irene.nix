@@ -11,7 +11,10 @@
       # what makes /var/lib/nixos not worth persisting (../system/persistence.nix).
       uid = 1000;
       extraGroups = ["wheel" "docker"];
-      shell = pkgs.fish;
+      # bash, not fish: ssh runs a remote command through the login shell, and
+      # tools that drive the guest that way (Orca's server setup) send POSIX sh,
+      # which fish rejects. Interactive bash hands over to fish below.
+      shell = pkgs.bashInteractive;
 
       # No password. An ocelot is entered over ssh with a key and has no console
       # login; modules/security.nix makes wheel passwordless for doas and sudo-rs
@@ -25,4 +28,14 @@
       ];
     };
   };
+
+  # The NixOS wiki's fish-from-bash idiom: an interactive bash (ssh login, a
+  # zellij pane) execs fish, unless it was started from fish on purpose or is
+  # running a command string (`ssh host cmd`, `bash -c`).
+  programs.bash.interactiveShellInit = ''
+    if [[ $(${pkgs.procps}/bin/ps --no-header --pid=$PPID --format=comm) != "fish" && -z ''${BASH_EXECUTION_STRING} ]]; then
+      shopt -q login_shell && LOGIN_OPTION='--login' || LOGIN_OPTION=""
+      exec ${pkgs.fish}/bin/fish $LOGIN_OPTION
+    fi
+  '';
 }

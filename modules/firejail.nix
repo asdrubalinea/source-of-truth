@@ -28,8 +28,6 @@
         "--novideo"
         "--noprinters"
         "--machine-id"
-        "--dns=9.9.9.9"
-        "--dns=149.112.112.112"
         "--deterministic-shutdown"
         "--env=MOZ_ENABLE_WAYLAND=1"
       ];

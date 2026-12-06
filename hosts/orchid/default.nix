@@ -23,11 +23,17 @@
       ./system/strata-exporter.nix
       ./system/tapo-exporter.nix
       ./system/govee-exporter.nix
+      ./system/pills.nix # Telegram medicine reminders, state in /persist/pills
       ./system/fan-control.nix
+      ./system/rgb-off.nix
       ./system/hw-alerts.nix
       ./system/gaming.nix
       ./system/gaming-vm.nix
+      ./system/bsd-vms.nix
+      ./system/win7-vm.nix
+      ./system/cachyos-vm.nix
       ./system/session.nix
+      ./system/plasma.nix # KDE Plasma to try, kept off niri/mango
 
       # User accounts
       ./users/irene.nix

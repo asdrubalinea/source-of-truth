@@ -21,7 +21,7 @@ in {
     if ${pkgs.procps}/bin/pgrep -u "$(${pkgs.coreutils}/bin/id -u)" -f '(^|/)[.]?deluge(d|-gtk)?(-wrapped)?([[:space:]]|$)' >/dev/null; then
       echo "Deluge is running; close it and activate Home Manager again to configure Default Trackers." >&2
     else
-      run ${pkgs.python3}/bin/python3 ${./deluge/configure.py} ${lib.escapeShellArg "${config.xdg.configHome}/deluge"}
+      run ${pkgs.python3}/bin/python3 ${./deluge/configure.py} ${lib.escapeShellArg "${config.xdg.configHome}/deluge"} ${lib.optionalString (config.systemd.user.services ? deluged) "--thin-client"}
     fi
   '';
 }

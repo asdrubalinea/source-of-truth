@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   inputs,
@@ -46,11 +47,11 @@ in {
     ../scripts/sitrep.nix
     ../scripts/due-cuffie.nix
     # The PS5 Pro plays natively on the monitor; the monitor's analog out goes
-    # into the case's front mic jack, which the onboard ALC897 exposes as the
+    # into the rear (pink) mic jack, which the onboard ALC897 exposes as the
     # only available input route of its analog-stereo profile — so no port to
-    # select. Mind "Front Mic Boost" (alsamixer) if a line-level signal clips.
+    # select. Mind "Rear Mic Boost" (alsamixer) if a line-level signal clips.
     (import ../scripts/ps5-audio.nix {
-      capture = "alsa_input.pci-0000_10_00.6.analog-stereo";
+      capture = "alsa_input.pci-0000_11_00.6.analog-stereo";
       missing = "onboard analog input not found — is the alsa card profile off?";
     })
 
@@ -59,6 +60,7 @@ in {
     ../desktop/zellij.nix
 
     ../desktop/home-packages.nix
+    ../desktop/t3code.nix # the desktop app, themed from the rice
     ../desktop/opencode.nix
     ../desktop/ssh.nix
     ../desktop/starship.nix
@@ -84,6 +86,12 @@ in {
   # Machine policy: a readable terminal size on THIS machine's panels — stylix's
   # default 12 is too small here. Same seam as homes/tempest/default.nix (16).
   stylix.fonts.sizes.terminal = 14;
+
+  # Machine policy: orchid's wallpaper, under both compositors. mkOverride 40
+  # because the rice pins its OLED ground with mkForce (50). It is bright (mean
+  # gray 0.53), so it sits outside the oled/ rotation pool.
+  programs.noctalia.settings.wallpaper.default.path =
+    lib.mkOverride 40 "~/Pictures/Wallpapers/Vice_City_Postcard_landscape.jpg";
 
   # Machine policy: where this machine is. Stated twice — Noctalia geocodes a
   # place name (rices/ember/noctalia.nix keeps it from geolocating by IP), and
@@ -126,6 +134,30 @@ in {
       Service.RestartSec = 2;
     }))
     {wlsunset.Service.Restart = lib.mkForce "always";}
+    # Plasma (hosts/orchid/system/plasma.nix) reaches graphical-session.target
+    # too: keep ember's bar, idle/lock chain and wlroots-only clients out of it.
+    # (The HM modules of the last three already set WAYLAND_DISPLAY; kept.)
+    (lib.genAttrs ["noctalia" "niri-pip-follow"] (_: {
+      Unit.ConditionEnvironment = "!XDG_CURRENT_DESKTOP=KDE";
+    }))
+    (lib.genAttrs ["swayidle" "kanshi" "wlsunset"] (_: {
+      Unit.ConditionEnvironment = lib.mkForce ["WAYLAND_DISPLAY" "!XDG_CURRENT_DESKTOP=KDE"];
+    }))
+    {
+      # Linger is already enabled in hosts/orchid/system/t3code.nix.
+      # Same UID and config as the GUI: torrent state and paths stay intact.
+      deluged = {
+        Unit.Description = "Deluge download daemon";
+        Service = {
+          ExecStart = "${pkgs.deluge}/bin/deluged --do-not-daemonize --config ${config.xdg.configHome}/deluge --ui-interface 127.0.0.1 --port 58846";
+          Restart = "on-failure";
+          RestartSec = 5;
+          TimeoutStopSec = 120;
+          UMask = "0077";
+        };
+        Install.WantedBy = ["default.target"];
+      };
+    }
   ];
 
   # Let Home Manager install and manage itself.

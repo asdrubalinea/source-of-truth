@@ -41,7 +41,28 @@ lib.mkIf config.rices.ember.enable {
       # Both compositors tile and draw borders; no client-side titlebar.
       hide_window_decorations = true;
       enable_audio_bell = false;
+
+      # The tab bar, ported from ./wezterm.nix: " 3 title ● " as text on the
+      # buffer's ground, focus carried by text value (colours in extraConfig).
+      tab_bar_style = "separator";
+      tab_separator = ''""'';
+      tab_title_template = ''" {index} {title}{activity_symbol} "'';
+      tab_activity_symbol = ''" ●"'';
+      tab_title_max_length = 32;
+      active_tab_font_style = "normal";
     };
+    # stylix's palette gives inactive tabs a base01 fill (under the
+    # discrimination floor, so lit pixels that say nothing) and base04 text,
+    # which is 1.6:1 from the active tab's base05: the focused tab could not
+    # be picked out. Same fix as wezterm's: every fill is base00, inactive text
+    # base03. mkAfter so it lands after stylix's include, which would win.
+    extraConfig = lib.mkAfter (with config.lib.stylix.colors.withHashtag; ''
+      tab_bar_background ${base00}
+      active_tab_background ${base00}
+      active_tab_foreground ${base05}
+      inactive_tab_background ${base00}
+      inactive_tab_foreground ${base03}
+    '');
     # Carried over from ./wezterm.nix: ALT+<digit> / ALT+Tab for tabs (Super
     # belongs to the compositor, bare CTRL+letters to tmux), and Ctrl/Super+
     # Backspace as ESC+^H, which prompt_toolkit TUIs read as delete-word.

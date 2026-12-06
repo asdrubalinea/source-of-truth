@@ -123,10 +123,17 @@ nothing gcroots, so tempest's weekly `nh clean all` would quietly invalidate
 them. Fetch once per ocelot is the accepted price of not lying about the store.
 
 vhost-user requires the guest's RAM to be mappable by another process, which a
-plain `-m` allocation is not, so the guest is given a
-`memory-backend-memfd,share=on` of exactly `virtualisation.memorySize`. QEMU
-refuses to start if the two disagree. `hosts/tempest/vm.nix` already does the
-same thing for virgl.
+plain `-m` allocation is not, so the launcher gives the guest a
+`memory-backend-memfd,share=on` of exactly its `-m`. QEMU refuses to start if
+the two disagree. `hosts/tempest/vm.nix` already does the same thing for virgl.
+
+Both are sized at start, per host: every CPU (`nproc`) and half of `MemTotal`.
+They are ceilings, not reservations. The vCPUs are unpinned threads that sleep
+when idle, the memfd is backed only where the guest has written, and a virtio
+balloon with free page reporting returns what the guest frees. The guest never
+frees page cache on its own, so a guest timer drops it every five minutes; the
+host caches the same files (the store behind virtiofsd, the state image behind
+QEMU), so the guest's copy was redundant.
 
 ### 3.3.  Why bubblewrap is in the picture
 

@@ -11,6 +11,21 @@
     options = ["--cmd" "cd"];
   };
 
+  # fzf and direnv were installed (desktop/cli-packages.nix) but never hooked
+  # into fish. fzf's hook gives Ctrl-R fuzzy history, Ctrl-T file picker and
+  # Alt-C fuzzy cd; direnv's loads a project's .envrc / `use flake` on cd,
+  # with nix-direnv caching the devshell so re-entry is instant.
+  programs.fzf.enable = true;
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+    # Just "loading .envrc", not the full +VAR -VAR list on every cd.
+    config.global.hide_env_diff = true;
+  };
+  # Enabled as a program only so stylix's bat target can theme it (ember
+  # instead of bat's stock Monokai); `cat` is aliased to it in ./aliases.nix.
+  programs.bat.enable = true;
+
   programs.fish = {
     enable = true;
 

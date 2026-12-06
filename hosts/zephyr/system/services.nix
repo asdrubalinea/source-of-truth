@@ -30,10 +30,10 @@
 
     # Keep the journal in RAM. An always-on box logging to the SD card 24/7 is
     # the #1 way to wear the card out; cap it so it can't eat the 1 GB.
-    journald.extraConfig = ''
-      Storage=volatile
-      RuntimeMaxUse=64M
-    '';
+    journald.settings.Journal = {
+      Storage = "volatile";
+      RuntimeMaxUse = "64M";
+    };
   };
 
   # Compressed RAM swap (zero SD writes) for headroom on a 1 GB board. The Pi

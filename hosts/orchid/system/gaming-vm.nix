@@ -4,131 +4,24 @@
   pkgs,
   ...
 }: let
+  pt = import ./passthrough-vm.nix {inherit config lib pkgs;};
+  inherit (pt) guestCores guestThreads;
   name = "win11";
   dir = "/var/lib/vms/${name}";
-  disk = "${dir}/disk.raw";
-  # Sparse, so only what Windows writes takes space on rpool.
-  diskSize = "1T";
+  # The whole spare 500 GB Crucial, given to the guest as a block device
+  # (moved off a sparse file on rpool 2026-11-23; see docs/gaming-vm.md).
+  disk = "/dev/disk/by-id/nvme-CT500P5PSSD8_2316407C5E2F";
   installIso = "/var/lib/vms/iso/win11.iso";
   unattendIso = "${dir}/unattend.iso";
   passwordFile = "/persist/secrets/${name}/password";
 
   # The 9070 XT goes to the guest on every start and comes back at shutdown
-  # (see the hook below); cores 1-7 leave the host meanwhile. Set to false to
-  # run the VM on its emulated VGA alone, with the card never leaving the
-  # host. See docs/gaming-vm.md.
+  # (see the hook in ./passthrough-vm.nix); cores 1-7 leave the host
+  # meanwhile. Set to false to run the VM on its emulated VGA alone, with the
+  # card never leaving the host. See docs/gaming-vm.md.
   passthrough = true;
 
-  # The 9070 XT and its HDMI audio. Each is alone in its IOMMU group (14 and
-  # 15), behind the card's own PCIe switch, so nothing else has to follow it
-  # into the guest. The card is also the boot VGA (the iGPU is 10:00.0, with
-  # nothing plugged in), so the console and greeter run on it too: while the
-  # guest has it, the host has no screen.
-  gpu = "0000:03:00.0";
-
-  # 7800X3D: one CCD, so every core shares the V-Cache; cpu N and N+8 are SMT
-  # siblings. The guest gets cores 1-7 with both threads; the host keeps core
-  # 0 alone — QEMU's emulator thread (and vhost-net) on cpu 0, the disk
-  # iothread on its sibling 8. While the VM runs the host has no screen and no
-  # input and serves nothing interactive, so one core is all it needs.
-  hostCpus = "0,8";
-  allCpus = "0-15";
-  guestCores = [1 2 3 4 5 6 7];
-  guestThreads = 2 * builtins.length guestCores;
-
-  # vCPU 2k and 2k+1 are one guest core's two threads (threads='2' below), so
-  # they land on one host core's two siblings.
-  vcpupins = lib.concatStringsSep "\n" (lib.genList (i: let
-      cpu = builtins.elemAt guestCores (i / 2) + 8 * lib.mod i 2;
-    in "    <vcpupin vcpu='${toString i}' cpuset='${toString cpu}'/>")
-    guestThreads);
-
-  # Dynamic passthrough: the card belongs to amdgpu (llama-cpp, LACT) until the
-  # domain starts. managed='yes' on the hostdevs below makes libvirt itself
-  # unbind the card from amdgpu/snd_hda_intel, bind vfio-pci, and reverse that
-  # after shutdown. This hook only clears the way: amdgpu does not survive
-  # being unbound while something still holds the card open, so anything that
-  # does is stopped first, and the start is refused if a stray holder remains.
-  # Installed only with `passthrough`.
-  #
-  # With the card gone the host only idles behind the guest, so for the VM's
-  # lifetime it also trades its power saving for the guest's latency: every
-  # core's EPP to `performance` (amd_pstate boosts without hesitating) and
-  # PCIe ASPM off, so the links to the GPU and the USB controller never nap.
-  # The values found at start are put back at release.
-  hook = pkgs.writeShellScript "${name}-gpu" ''
-    set -euo pipefail
-    [ "$1" = ${name} ] || exit 0
-    systemctl=${config.systemd.package}/bin/systemctl
-    slices="system.slice user.slice init.scope"
-    saved=/run/${name}-host-tuning
-    aspm=/sys/module/pcie_aspm/parameters/policy
-    epp() { for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do echo "$1" >"$f"; done; }
-
-    case "$2/$3" in
-      prepare/begin)
-        # llama-cpp is not restarted afterwards; it is on-demand anyway.
-        $systemctl stop llama-cpp.service lactd.service
-        for n in /dev/dri/by-path/pci-${gpu}-card /dev/dri/by-path/pci-${gpu}-render; do
-          if ${pkgs.psmisc}/bin/fuser -s "$n"; then
-            echo "${name}: $n is still open, refusing to unbind the GPU:" >&2
-            ${pkgs.psmisc}/bin/fuser -v "$n" >&2 || true
-            exit 1
-          fi
-        done
-        for s in $slices; do $systemctl set-property --runtime "$s" AllowedCPUs=${hostCpus}; done
-        # Saved only once the start is going ahead: a refused start still gets
-        # a release, which then finds nothing to restore.
-        {
-          cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference
-          sed 's/.*\[\(.*\)\].*/\1/' $aspm
-        } >$saved
-        epp performance
-        echo performance >$aspm || echo "${name}: could not switch PCIe ASPM off" >&2
-        ;;
-      release/end)
-        for s in $slices; do $systemctl set-property --runtime "$s" AllowedCPUs=${allCpus}; done
-        if [ -r $saved ]; then
-          { read -r was_epp; read -r was_aspm; } <$saved
-          epp "$was_epp"
-          echo "$was_aspm" >$aspm || true
-          rm -f $saved
-        fi
-        # By release libvirt has handed the card back to amdgpu; lactd
-        # re-applies the undervolt from hardware.nix at start. If the card did
-        # not come back (reset failure), lactd starts without it.
-        $systemctl start lactd.service || true
-        ;;
-    esac
-  '';
-
-  gpuDevs = lib.optionalString passthrough ''
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source><address domain='0x0000' bus='0x03' slot='0x00' function='0x0'/></source>
-    </hostdev>
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source><address domain='0x0000' bus='0x03' slot='0x00' function='0x1'/></source>
-    </hostdev>
-  '';
-
-  # The chipset's USB controller (0d:00.0), whole, on every start. The
-  # keyboard (Keychron Q4), the mouse's receiver (Logitech) and the Bluetooth
-  # adapter (TP-Link UB500) are on it, and nothing the host needs is. A PCI
-  # hostdev rather than one USB hostdev per device: Windows' own xHCI driver
-  # then polls the mouse at its native rate with no QEMU emulation in the
-  # path, and whatever is plugged into those ports while the VM runs is the
-  # guest's too. The catch is the same in reverse: a device moved to another
-  # port (another controller) stays with the host. The IOMMU group (24) only
-  # adds the chipset downstream port in front of it (05:0c.0), a bridge that
-  # stays with the host; the controller has no FLR and is reset through that
-  # port's secondary bus. While Windows is up the host has no keyboard, mouse
-  # or Bluetooth: ssh in from tempest if the guest hangs (`virsh destroy
-  # win11`).
-  usbDevs = ''
-    <hostdev mode='subsystem' type='pci' managed='yes'>
-      <source><address domain='0x0000' bus='0x0d' slot='0x00' function='0x0'/></source>
-    </hostdev>
-  '';
+  gpuDevs = lib.optionalString passthrough pt.gpuDevs;
 
   # Emulated VGA over VNC: the only screen without passthrough, and only in
   # the way with it, where Windows counts it as a second, 1280x800 monitor
@@ -161,15 +54,11 @@
            uuid fails ("already exists with uuid"). Windows also ties
            activation and its network profile to them. -->
       <uuid>09b18a5b-d0e2-4f8d-a52a-b857fc0f4c82</uuid>
-      <memory unit='GiB'>32</memory>
-      <currentMemory unit='GiB'>32</currentMemory>
+      <memory unit='GiB'>48</memory>
+      <currentMemory unit='GiB'>48</currentMemory>
       <vcpu placement='static'>${toString guestThreads}</vcpu>
       <iothreads>1</iothreads>
-      <cputune>
-    ${vcpupins}
-        <emulatorpin cpuset='0'/>
-        <iothreadpin iothread='1' cpuset='8'/>
-      </cputune>
+    ${pt.cputune}
       <!-- The host board's identity instead of QEMU's ("QEMU", "Standard PC
            (Q35 + ICH9)"). Under the stock values AMD's Windows driver loads
            cleanly but drives none of the 9070 XT's outputs: it paints the
@@ -247,9 +136,9 @@
         <suspend-to-disk enabled='no'/>
       </pm>
       <devices>
-        <disk type='file' device='disk'>
+        <disk type='block' device='disk'>
           <driver name='qemu' type='raw' cache='none' io='io_uring' discard='unmap' iothread='1'/>
-          <source file='${disk}'/>
+          <source dev='${disk}'/>
           <target dev='vda' bus='virtio'/>
           <boot order='1'/>
         </disk>
@@ -285,7 +174,17 @@
           <driver name='vhost' queues='4'/>
         </interface>
     ${gpuDevs}
-    ${usbDevs}
+    ${pt.usbDevs}
+        <!-- The 2 TB SanDisk Portable SSD (once tempest's secondary backup
+             pool), Windows' storage disk. It hangs off the CPU's USB
+             controller, not the chipset one above, so it goes over on its
+             own; optional, so the VM starts without it. -->
+        <hostdev mode='subsystem' type='usb' managed='yes'>
+          <source startupPolicy='optional'>
+            <vendor id='0x0781'/>
+            <product id='0x55bb'/>
+          </source>
+        </hostdev>
         <!-- QEMU guest agent (from virtio-win-guest-tools): its first answer
              tells win11-install that first logon has run. -->
         <channel type='unix'>
@@ -341,6 +240,7 @@
       xorriso
       coreutils
       gawk
+      util-linux
     ];
     text = ''
       die() { echo "${name}-install: $*" >&2; exit 1; }
@@ -357,8 +257,9 @@
       [ -f ${installIso} ] || die "no Windows ISO at ${installIso}"
       [ -s ${passwordFile} ] || die "put the Windows account password in ${passwordFile} (root, 0600)"
 
-      # A sparse file reads as a few KiB until something writes to it.
-      if [ -e ${disk} ] && [ "$(du -k ${disk} | cut -f1)" -gt 1024 ]; then
+      [ -b ${disk} ] || die "no disk at ${disk}"
+      # blkid -p succeeds once the disk has a partition table or filesystem.
+      if blkid -p ${disk} >/dev/null 2>&1; then
         [ "$wipe" = 1 ] || die "${disk} already holds data; rerun with --wipe to erase it and reinstall"
       fi
       if [ "$(virsh domstate ${name})" != "shut off" ]; then
@@ -370,8 +271,7 @@
       # version (or virt-manager) left behind.
       systemctl restart ${name}-define.service
 
-      rm -f ${disk}
-      truncate -s ${diskSize} ${disk}
+      blkdiscard -f ${disk}
 
       tmp=$(mktemp -d)
       trap 'rm -rf "$tmp"' EXIT
@@ -429,56 +329,6 @@
       die "Windows is up (the guest agent answers) but RDP did not within 15 min; look at the console"
     '';
   };
-
-  # A "Windows 11" entry in tuigreet's session list (system/session.nix), next
-  # to mango and niri. The card is the boot VGA and the desktop runs on it, so
-  # the VM can only start with no compositor up; picked from the greeter, that
-  # is already true. The session starts the domain and then just waits: the
-  # screen goes dark as the card moves, and when Windows shuts down the card
-  # comes back, this exits, and greetd puts the greeter back up. Runs as the
-  # logged-in user, who reaches qemu:///system through the libvirtd group.
-  session = pkgs.writeShellApplication {
-    name = "${name}-session";
-    runtimeInputs = [config.virtualisation.libvirtd.package pkgs.coreutils];
-    text = ''
-      vsh() { virsh -c qemu:///system "$@"; }
-
-      if [ "$(vsh domstate ${name} 2>/dev/null)" != running ]; then
-        echo "Starting ${name}. The screen goes dark until Windows shuts down."
-        # A refused start changes nothing (the hook checks before it unbinds),
-        # so it is safe to retry: the compositor just logged out of may not
-        # have let go of the card yet.
-        tries=0
-        until err=$(vsh start ${name} 2>&1); do
-          tries=$((tries + 1))
-          if [ "$tries" -ge 5 ]; then
-            printf '%s\n\n%s\n' "$err" "${name} did not start. Enter goes back to the greeter."
-            read -r _ || true
-            exit 1
-          fi
-          sleep 3
-        done
-      fi
-
-      # "in shutdown" and "paused" are still up; an error (libvirtd
-      # restarting) is not an answer, so keep waiting through it.
-      while :; do
-        case "$(vsh domstate ${name} 2>/dev/null)" in
-          "shut off" | crashed) break ;;
-        esac
-        sleep 5
-      done
-    '';
-  };
-  sessionEntry =
-    (pkgs.writeTextDir "share/wayland-sessions/${name}.desktop" ''
-      [Desktop Entry]
-      Name=Windows 11
-      Comment=Start the ${name} VM with the 9070 XT; back to the greeter when Windows shuts down
-      Exec=${session}/bin/${name}-session
-      Type=Application
-    '')
-    .overrideAttrs {passthru.providedSessions = [name];};
 in {
   # Windows gaming VM, with the RX 9070 XT passed through when `passthrough`
   # is on. One-time setup and day-to-day use: docs/gaming-vm.md.
@@ -486,24 +336,22 @@ in {
   # Tuned for the guest at the host's expense, since with passthrough the host
   # can do nothing else meanwhile; docs/gaming-vm.md has the list. Left out on
   # purpose:
-  # - 1 GiB hugepages. THP is `always` here and VFIO faults all 32 GiB in at
+  # - 1 GiB hugepages. THP is `always` here and VFIO faults all 48 GiB in at
   #   start, so the guest is on 2 MiB pages already; a 1 GiB pool would have
-  #   to be reserved at boot (32 GiB the desktop never gets back) or carved
+  #   to be reserved at boot (48 GiB the desktop never gets back) or carved
   #   out at start (fails once memory is fragmented), for a gain of a percent
   #   or two at most.
   # - Moving kernel threads, workqueues and IRQs off the guest cores. The
-  #   disk path (ZFS taskqs, dm-crypt's kcryptd) would then decrypt and
-  #   decompress every game asset on cpus 0 and 8 alone, and the GPU's
-  #   interrupts are better left where AVIC can deliver them.
-  # - sync=disabled on the dataset: faster writes, but a host crash could
-  #   leave NTFS inconsistent.
-  # 32 GiB guest + 16 GiB ARC cap leaves the host 16 GiB.
+  #   NVMe's completion IRQs would then all land on cpus 0 and 8, and the
+  #   GPU's interrupts are better left where AVIC can deliver them.
+  # 48 GiB guest leaves the host ~13 GiB of the 61 it sees: the hook shrinks
+  # the ARC to ~2 GiB before the start, and stops llama-cpp.
   #
   # The VNC display + emulated VGA exist only with passthrough off (`console`
   # above). Reach them from tempest with virt-manager on
   # qemu+ssh://orchid/system.
   virtualisation.libvirtd = {
-    hooks.qemu = lib.mkIf passthrough {"${name}-gpu" = hook;};
+    hooks.qemu = lib.mkIf passthrough {"${name}-gpu" = pt.hook name;};
 
     # The default, "suspend", is a managed save, which a domain with a VFIO
     # device can't do; host shutdown would then kill Windows mid-write.
@@ -531,13 +379,9 @@ in {
       RemainAfterExit = true;
     };
     path = [config.virtualisation.libvirtd.package];
-    script = ''
-      virsh define ${domain}
-      # The NAT network the guest sits on; RDP reaches it over tailscale
-      # inside Windows, or `ssh -L 3389:<guest ip>:3389 orchid`.
-      virsh net-autostart default
-      virsh net-info default | grep -q '^Active: *yes' || virsh net-start default
-    '';
+    # The NAT network the guest sits on; RDP reaches it over tailscale inside
+    # Windows, or `ssh -L 3389:<guest ip>:3389 orchid`.
+    script = pt.defineScript domain;
   };
 
   # DHCP/DNS from libvirt's dnsmasq to the guest. Only our own guest sits on
@@ -548,7 +392,7 @@ in {
 
   # Without passthrough the VM runs fine from inside the desktop, so the
   # greeter entry only exists with it.
-  services.displayManager.sessionPackages = lib.optional passthrough sessionEntry;
+  services.displayManager.sessionPackages = lib.optional passthrough (pt.sessionEntry name "Windows 11");
 
   systemd.tmpfiles.rules = [
     "d /var/lib/vms/iso 0755 root root -"

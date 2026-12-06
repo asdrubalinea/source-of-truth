@@ -1,4 +1,4 @@
-# T3 Code's server, so tempest's desktop app (desktop/home-packages.nix) can
+# T3 Code's server, so tempest's desktop app (desktop/t3code.nix) can
 # drive agents that run here. The firewall rule and linger that make it
 # reachable and start it at boot are in hosts/orchid/system/t3code.nix.
 #
@@ -17,6 +17,22 @@
 in {
   # `t3 pair`, `t3 auth session list`, `t3 doctor` against the same ~/.t3.
   home.packages = [t3code];
+
+  # The desktop app (desktop/t3code.nix) would otherwise claim ~/.t3,
+  # which the server below holds, and refuse to start. With its own home it
+  # pairs with that server like tempest's app does, so both see one env.
+  xdg.desktopEntries.t3code = {
+    name = "T3 Code (Beta)";
+    comment = "Control surface for coding agents";
+    # --password-store: Electron picks the keyring by desktop, so under Plasma it
+    # asked KWallet for the key that encrypts the saved connections, which lives
+    # in gnome-keyring (the owner of org.freedesktop.secrets in every session
+    # here), and showed no projects. Pinned, it's the same store everywhere.
+    exec = "env T3CODE_HOME=${config.home.homeDirectory}/.t3-desktop t3code-desktop --password-store=gnome-libsecret %U";
+    icon = "t3code";
+    categories = ["Development"];
+    settings.StartupWMClass = "com.t3tools.T3Code";
+  };
 
   systemd.user.services.t3code = {
     Unit.Description = "T3 Code server";
