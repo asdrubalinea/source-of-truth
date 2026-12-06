@@ -41,7 +41,7 @@ That key has no passphrase and is the same file on orchid, tempest (also as
    `modules/orchid-builder.nix`, the mirrors and borg at their new keys,
    authorize the mirror keys in `hosts/orchid/system/vaultwarden-export.nix`,
    and pin orchid's hybrid host key in `programs.ssh.knownHosts.orchid`.
-5. **Apply everywhere** (orchid, tempest, hydra, zephyr) and test each path:
+5. **Apply everywhere** (orchid, tempest, hydra) and test each path:
    `ssh -i ~/.ssh/id_mldsa44_ed25519 -o IdentitiesOnly=yes <host>`,
    `sudo nix store ping --store ssh-ng://orchid` (tempest, hydra),
    one mirror run and one borg run. Then `ssh-keygen -R <host>` for each own

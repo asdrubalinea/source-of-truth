@@ -1,6 +1,6 @@
 # zephyr (Raspberry Pi 3B+) boots the mainline kernel from a generic aarch64 SD image
 
-Status: accepted (2026-06-08)
+Status: superseded (2026-12-06): zephyr no longer exists and its config was removed
 
 ## Context
 

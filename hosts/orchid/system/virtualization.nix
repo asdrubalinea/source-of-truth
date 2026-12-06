@@ -4,10 +4,6 @@
   # Local GUI for the libvirt guests (win11, system/gaming-vm.nix).
   programs.virt-manager.enable = true;
 
-  # So orchid can build zephyr's SD image and its later generations for a board
-  # that never compiles for itself, as tempest does. See ADR 0005.
-  boot.binfmt.emulatedSystems = ["aarch64-linux"];
-
   # libvirtd-config is the oneshot that (re)links /var/lib/libvirt/hooks, but
   # it exits inactive, so a switch never re-runs it: a removed hook (win11-gpu,
   # system/gaming-vm.nix) stayed live until libvirtd's next restart. Kept

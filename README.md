@@ -1,12 +1,12 @@
 <div align="center">
 
 ```
-        ╷                                   ╷         ╷    ╷
- ╭──────┴───────╮  ╭──────────────╮  ╭──────┴──────╮  ╰────┴────╮
- │   tempest ⛈  │  │   orchid 🌸  │  │   hydra 🐍  │  │ zephyr 🍃│
- │  laptop/zfs  │  │   desktop    │  │   server    │  │   pi3b+  │
- ╰──────┬───────╯  ╰──────┬───────╯  ╰──────┬──────╯  ╰────┬─────╯
-        ╰─────────────────┴────────╥────────┴──────────────╯
+        ╷                                   ╷
+ ╭──────┴───────╮  ╭──────────────╮  ╭──────┴──────╮
+ │   tempest ⛈  │  │   orchid 🌸  │  │   hydra 🐍  │
+ │  laptop/zfs  │  │   desktop    │  │   server    │
+ ╰──────┬───────╯  ╰──────┬───────╯  ╰──────┬──────╯
+        ╰─────────────────┴────────╥────────╯
                                    ║
                             ╔══════╩══════╗
                             ║  flake.nix  ║
@@ -45,7 +45,6 @@ server and a Pi — plus Home Manager for `irene` — from a single declarative 
 | **`tempest`** ⛈️ | Framework AMD AI 300 laptop | `disko` + `impermanence` + `lanzaboote` (secure boot) + `ucodenix`, CachyOS kernel, ZFS-on-LUKS, [niri](https://github.com/YaLTeR/niri) or [mango](https://github.com/mangowm/mango), chosen at the greeter |
 | **`orchid`** 🌸 | Tower (7800X3D, 64 GiB) | disko ZFS-on-LUKS + impermanence, ember rice (niri + mango), standalone Home Manager |
 | **`hydra`** 🐍 | QEMU guest server | Caddy, Grafana, Glance — the always-on box |
-| **`zephyr`** 🍃 | Raspberry Pi 3B+ (aarch64) | headless; cross-built on tempest under binfmt, flashed as an SD image |
 | **`tempest-vm`** 📦 | tempest, minus the hardware | same config with the physical layer dropped — disko + impermanence + niri in QEMU, via `./build-vm` |
 | **`ocelot`** 🐆 | Per-project dev VM | not a host clone — one guest, many individuals, each of one project directory, entered over ssh with its own docker. `ocelot` builds and runs it; spec in [`docs/ocelot.md`](docs/ocelot.md) |
 
@@ -133,7 +132,7 @@ flowchart TD
 
 ```
 flake.nix              # inputs, multi-channel overlay, nixosConfigurations + homeConfigurations
-├── hosts/             # per-machine composition roots (tempest, orchid, hydra, zephyr, ocelot)
+├── hosts/             # per-machine composition roots (tempest, orchid, hydra, ocelot)
 ├── homes/             # Home Manager configs (irene@orchid, irene@tempest, the ocelot guest)
 ├── modules/           # cross-cutting system modules (nix, security, zfs-on-luks, impermanence-root, secure-boot)
 ├── hardware/          # opt-in hardware (audio, bluetooth, framework, zfs, tlp)

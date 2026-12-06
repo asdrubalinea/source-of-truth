@@ -2,10 +2,6 @@
   programs.virt-manager.enable = false;
   users.groups.libvirtd.members = ["irene"];
 
-  # So tempest can build zephyr's SD image and its later generations for a board
-  # that never compiles for itself. See ADR 0005.
-  boot.binfmt.emulatedSystems = ["aarch64-linux"];
-
   virtualisation = {
     libvirtd = {
       enable = false;

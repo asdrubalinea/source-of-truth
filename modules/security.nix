@@ -1,7 +1,7 @@
 {...}: {
   # Privilege escalation, shared by every host. This was four copies under
   # hosts/*/system/security.nix — tempest/orchid byte-identical apart from one
-  # line, hydra/zephyr byte-identical to each other.
+  # line, hydra byte-identical to a since-removed Pi's.
   #
   # doas is the daily driver; sudo stays enabled (as sudo-rs) because scripts and
   # third-party tooling shell out to `sudo` unconditionally. Both passwordless
@@ -11,7 +11,7 @@
   #
   # Deliberately NOT shared, because both change behaviour rather than state
   # policy:
-  #   - doas extraRules with keepEnv (hydra/zephyr keep their own file for it) —
+  #   - doas extraRules with keepEnv (hydra keeps its own file for it) —
   #     wheelNeedsPassword already covers noPass, so keepEnv is the only real
   #     effect, and it is not something to switch on for the desktops silently.
   #   - security.pam.services.greetd.enableGnomeKeyring (tempest only), which now

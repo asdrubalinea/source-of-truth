@@ -494,30 +494,6 @@
           ./hosts/installer/default.nix
         ];
       };
-
-      # Raspberry Pi 3B+ (aarch64), headless. Built on tempest under binfmt
-      # emulation and flashed as an SD image — no installer, no disko.
-      # See docs/adr/0005.
-      zephyr = lib.nixosSystem {
-        specialArgs = {
-          inherit inputs;
-          hostname = "zephyr";
-        };
-
-        modules = [
-          {
-            # Trimmed overlay set: the desktop overlays are irrelevant here and
-            # several don't build cleanly cross-arch.
-            nixpkgs = {
-              hostPlatform = "aarch64-linux";
-              config = nixpkgsConfig;
-              overlays = [multiChannelOverlay];
-            };
-          }
-
-          ./hosts/zephyr/default.nix
-        ];
-      };
     };
 
     homeConfigurations = {
