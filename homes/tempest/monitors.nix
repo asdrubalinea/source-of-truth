@@ -110,8 +110,8 @@ let
   '';
 in {
   wayland.windowManager.mango.settings.switchbind = [
-    "fold,spawn,${lidPanel}"
-    "unfold,spawn,${pkgs.kanshi}/bin/kanshictl reload"
+    "lid_on,spawn,${lidPanel}"
+    "lid_off,spawn,${pkgs.kanshi}/bin/kanshictl reload"
   ];
 
   # The QD-OLED carries the marquee (ADR 0011) *because* of how it is mounted —
