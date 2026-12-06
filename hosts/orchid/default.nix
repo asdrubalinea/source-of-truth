@@ -23,6 +23,7 @@
       ./system/strata-exporter.nix
       ./system/tapo-exporter.nix
       ./system/govee-exporter.nix
+      ./system/pills.nix # Telegram medicine reminders, state in /persist/pills
       ./system/fan-control.nix
       ./system/rgb-off.nix
       ./system/hw-alerts.nix
