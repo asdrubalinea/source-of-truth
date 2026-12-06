@@ -5,8 +5,14 @@
 - **Algorithms.** Between our own hosts: user and host keys are
   `mldsa44-ed25519` (hybrid: holds while *either* ML-DSA or Ed25519 holds),
   key exchange is `mlkem768x25519-sha256` (OpenSSH's default, nothing to set).
-  Services that only take classical keys (GitHub, GitLab, the Hetzner storage
-  box) get a plain `ed25519` key.
+  Where the hybrid isn't available, the classical fallback is ECDSA P-384, not
+  a 256-bit curve (the 2026-12 doubts are about P-256 and Curve25519): the
+  iPhone (Termius has no `mldsa44-ed25519`; its pure `ssh-mldsa-87` isn't
+  supported by OpenSSH 10.6), and GitHub/GitLab. The Hetzner storage box gets
+  plain `ed25519` (borg's data is encrypted by borg itself anyway).
+- **Agent:** gnome-keyring's gcr-ssh-agent (it wraps OpenSSH's ssh-agent, so
+  it holds ML-DSA keys). gpg-agent's ssh support is off: it can't hold ML-DSA
+  keys and re-wraps every added key behind its own passphrase.
 - **One key per device you type at** (orchid, tempest, the phone), with a
   passphrase, held in the agent. Its public half goes in `pubkeys/irene.nix`,
   which every host imports. A private key is never copied to another machine.
@@ -19,6 +25,17 @@
   attacker cannot downgrade to Ed25519 by offering just that.
 
 ## Migration from the shared `irene@orchid` key (2026-12)
+
+**Status, paused 2026-12-06:** steps 1 and 2 done on orchid and tempest;
+orchid, tempest and hydra applied with the device keys and the hybrid host
+keys (orchid's known_hosts has hydra's hybrid key; tempest's still needs
+`ssh-keygen -R hydra`). The iPhone moved to `irene@iphone-ecdsa` (P-384) and
+its old Termius key is gone. **Left:** step 3 (unattended keys; nothing
+generated yet), steps 4–6, and a decision on the Vaultwarden export: it has
+been commented out in `hosts/orchid/default.nix` since 2026-11-25, so both
+mirrors fail every run; either re-enable it with the new mirror keys or drop
+the mirrors. Also fix `modules/orchid-builder.nix`'s header, which still says
+the key "is never copied anywhere".
 
 That key has no passphrase and is the same file on orchid, tempest (also as
 `/persist/secrets/vaultwarden-backup/id_ed25519`) and hydra (builder, mirror).
@@ -50,7 +67,9 @@ That key has no passphrase and is the same file on orchid, tempest (also as
    `vaultwarden-export.nix`, remove it from the storage box's
    `.ssh/authorized_keys`, GitHub and GitLab; delete every copy
    (`~/.ssh/id_ed25519` on all three hosts, both mirror key files); on each
-   device run `ssh-keygen -t ed25519 -C "irene@$(hostname)-git"` for GitHub/GitLab.
+   device run `ssh-keygen -t ecdsa -b 384 -C "irene@$(hostname)-git" -f ~/.ssh/id_ecdsa_git`
+   for GitHub/GitLab and set it as `IdentityFile` for both in `desktop/ssh.nix`.
+   Drop tempest's `~/.ssh/id` (`git@irene.foo`) too if it's unused.
 
-Left on Ed25519 for now: the Termius key and the two BSD VM keys, until those
+Left on Ed25519 for now: the two BSD VM keys (orchid only), until those
 clients support ML-DSA.
