@@ -14,9 +14,7 @@
 
   # The stock ISO ships sshd but doesn't start it; orchid is headless.
   systemd.services.sshd.wantedBy = pkgs.lib.mkForce ["multi-user.target"];
-  users.users.root.openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINvjpybr/+VM1dY75+BkISNz3hzwheDMsr9wiN5Dtsdz irene@orchid"
-  ];
+  users.users.root.openssh.authorizedKeys.keys = import ../../pubkeys/irene.nix;
 
   # Reachable as `ssh root@nixos.local` without a display to read `ip a` off.
   services.avahi = {
