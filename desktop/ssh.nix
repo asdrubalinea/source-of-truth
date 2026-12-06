@@ -23,6 +23,11 @@
         SetEnv = {
           TERM = "xterm-256color";
         };
+        # Device keys carry a passphrase: type it once per login, not per hop.
+        AddKeysToAgent = "yes";
+        # Prefer the hybrid post-quantum host key (docs/ssh-keys.md); ssh's
+        # default ranks plain ssh-ed25519 first. Hosts without one fall back.
+        HostKeyAlgorithms = "^ssh-mldsa44-ed25519";
       };
       # Port 443 via altssh, so pushes work on networks that firewall 22.
       "gitlab.com" = {

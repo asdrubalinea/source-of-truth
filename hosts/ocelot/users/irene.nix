@@ -21,11 +21,7 @@
       # both, which is the right posture for a blast-radius boundary (CONTEXT.md).
       hashedPassword = null;
 
-      # Same inline convention as hosts/*/users/irene.nix — this is tempest's
-      # own key, and tempest is the only thing that can reach the forwarded port.
-      openssh.authorizedKeys.keys = [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINvjpybr/+VM1dY75+BkISNz3hzwheDMsr9wiN5Dtsdz irene@orchid"
-      ];
+      openssh.authorizedKeys.keys = import ../../../pubkeys/irene.nix;
     };
   };
 
