@@ -250,6 +250,56 @@
             };
           };
 
+          # Games (and the ~/share game dump): hundreds of re-downloadable GB
+          # churned by updates, so out of /persist/home's snapshots, where an
+          # uninstalled game stayed for six months. Mounted at their old home
+          # paths so no launcher config changes. canmount=noauto keeps
+          # zfs-mount from mounting them under the tmpfs /home/irene before
+          # impermanence's bind; the fileSystems entry disko generates is
+          # ordered after it instead.
+          # Live orchid (done 2026-12-06, contents moved over with rsync):
+          #   sudo zfs create -o canmount=noauto -o mountpoint=<path>
+          #     -o recordsize=1M -o atime=off rpool/{games,games/steam,share}
+          games = {
+            type = "zfs_fs";
+            mountpoint = "/home/irene/Games";
+            options = {
+              canmount = "noauto";
+              recordsize = "1M";
+              atime = "off";
+            };
+          };
+          "games/steam" = {
+            type = "zfs_fs";
+            mountpoint = "/home/irene/.local/share/Steam";
+            options = {
+              canmount = "noauto";
+              recordsize = "1M";
+              atime = "off";
+            };
+          };
+          share = {
+            type = "zfs_fs";
+            mountpoint = "/home/irene/share";
+            options = {
+              canmount = "noauto";
+              recordsize = "1M";
+              atime = "off";
+            };
+          };
+          # ~/.cache: the most churned dir in home (shader and browser caches,
+          # GBs a day), worthless in a snapshot. Same mount trick as games.
+          # Live orchid: sudo zfs create -o canmount=noauto
+          #   -o mountpoint=/home/irene/.cache -o atime=off rpool/cache
+          cache = {
+            type = "zfs_fs";
+            mountpoint = "/home/irene/.cache";
+            options = {
+              canmount = "noauto";
+              atime = "off";
+            };
+          };
+
           # Never mounted. A refreservation we can shrink to recover from a
           # 100%-full, write-wedged pool (ZFS is copy-on-write).
           reserved = {
