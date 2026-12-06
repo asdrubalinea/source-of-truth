@@ -234,6 +234,22 @@
             options.quota = "560G";
           };
 
+          # Strata's LLM weights (/persist/strata): 90-130 GB re-downloadable
+          # files, so outside rpool/persist, where sanoid would hold a deleted
+          # model for weeks. Already-compressed quants, read sequentially at
+          # load.
+          # Live orchid: sudo zfs create -o mountpoint=/persist/strata/models
+          #   -o compression=off -o recordsize=1M -o atime=off rpool/models
+          models = {
+            type = "zfs_fs";
+            mountpoint = "/persist/strata/models";
+            options = {
+              compression = "off";
+              recordsize = "1M";
+              atime = "off";
+            };
+          };
+
           # Never mounted. A refreservation we can shrink to recover from a
           # 100%-full, write-wedged pool (ZFS is copy-on-write).
           reserved = {
