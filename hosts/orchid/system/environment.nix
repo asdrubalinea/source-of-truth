@@ -55,10 +55,10 @@
       binfmt = true;
     };
 
-    gnupg.agent = {
-      enable = true;
-      enableSSHSupport = true;
-    };
+    # No SSH support: gnome-keyring's gcr-ssh-agent is the ssh agent. With both,
+    # SSH_AUTH_SOCK pointed at gpg-agent, which can't hold ML-DSA keys and, on
+    # AddKeysToAgent, asks twice for a passphrase to re-wrap each key.
+    gnupg.agent.enable = true;
 
     # For VSCode remote / prebuilt language servers.
     nix-ld.enable = true;
