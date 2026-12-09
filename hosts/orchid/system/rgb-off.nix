@@ -20,10 +20,10 @@
     };
   };
 
-  # Then the DIMMs, the GPU and the board light up by how hot the box is (rgb-heat.py
-  # has the scale); anything else stays off.
+  # Then the DIMMs, the GPU and the board light up in the trans flag (rgb-heat.py; its
+  # heat scale is one constant away); anything else stays off.
   systemd.services.rgb-heat = {
-    description = "Colour the LEDs by system temperature";
+    description = "Colour the LEDs (trans flag, or by system temperature)";
     wantedBy = ["multi-user.target"];
     after = ["rgb-off.service"];
     serviceConfig = {

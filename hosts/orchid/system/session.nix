@@ -39,8 +39,8 @@
     };
   };
 
-  # Helium's toolbar and tabs in a dark Miku teal: the hue of the case LEDs
-  # (rgb-heat.py) and the desk strip (homes/orchid/lights.nix), #39C5BB, at 16 %
+  # Helium's toolbar and tabs in a dark Miku teal: the case LEDs' and desk strip's
+  # look until the trans flag (2026-12-06), #39C5BB, at 16 %
   # lightness. Chromium paints the frame in exactly this colour and derives the
   # tabs from it, so #39C5BB itself was a glaring slab beside the dark pages and
   # the dark bar, with dark text on it (2026-12-05). Helium is
