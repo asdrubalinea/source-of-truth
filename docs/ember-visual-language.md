@@ -212,7 +212,7 @@ face, silently, because a string can't be wrong at build time.
 | Cast marker | `base08` border while screencast | `compositors/niri/window-rules.nix` |
 | Instrument panel | Mod+I, floating transient `sitrep` | `rices/ember/sitrep-hud.nix` |
 | Ground | solid darkslategrey root (`xsetroot`) | `rices/ember/wallpaper/default.nix` |
-| Pointer | capitaine-cursors-white @ 24 | three places — see gotchas |
+| Pointer | whiteglass @ 24 | three places — see gotchas |
 | Terminal cursor | steady block, all four terminals | `{kitty,alacritty,wezterm,konsole}.nix` |
 | Terminal inset | 12px padding, all four terminals | `{kitty,alacritty,wezterm,konsole}.nix` |
 | Terminal tabs | text on `base00`, no fills, no `+` | `rices/ember/wezterm.nix` |
@@ -337,9 +337,9 @@ restating it. Set it in one place. If you ever type a cursor theme name inside
 a compositor layer, the pointer will change appearance as it crosses between an
 app's surface and the compositor's.
 
-**Cursor themes have design sizes.** capitaine's `left_ptr` embeds
-24/30/36/48/60/72 and nothing smaller, so the inherited size of 20 would have
-XCursor resample the 24px bitmap into a soft pointer. Same principle as the
+**Cursor themes have design sizes.** whiteglass's `left_ptr` embeds
+12/16/24/32/48 (capitaine's, before it, 24/30/36/48/60/72), so a size that isn't
+one of them has XCursor resample the nearest bitmap into a soft pointer. Same principle as the
 pixel font: check what sizes exist before picking one.
 
 **Deprecated noctalia keys fail silently.** `noctalia config validate` runs at

@@ -60,14 +60,13 @@ in
       # themselves. Without it wlroots fell back to the blocky X11 core cursor
       # under mango (niri only looked fine because smithay's fallback is nicer).
       #
-      # capitaine, not Bibata: Bibata's Modern cut is rounded and glossy, the
-      # soft register the bar deliberately left. `-white` is the light-on-dark
-      # variant — the bare theme is dark, i.e. an empty outline on base00.
+      # whiteglass, X.org's own Xcursor theme since XFree86 4.3: the pointer
+      # of the 2000 desktop the chrome is (./rgb-txt.nix). Was capitaine-white.
       cursor = {
-        # 24 is a design size: capitaine's left_ptr embeds 24/30/36/48/60/72 and
-        # nothing smaller, so Bibata's 20 would resample and soften it.
-        package = pkgs.capitaine-cursors;
-        name = "capitaine-cursors-white";
+        # 24 is a design size: whiteglass's left_ptr embeds 12/16/24/32/48, so
+        # 24 is crisp at scale 1 and 2 (48) and XCursor resamples nothing.
+        package = pkgs.xorg.xcursorthemes;
+        name = "whiteglass";
         size = 24;
       };
 
@@ -76,8 +75,9 @@ in
       # which nothing here shows) and gtksourceview — and the latter
       # overrideAttrs' gtksourceview{,4,5} to drop one XML in, which takes every
       # consumer out of the binary cache. inkscape links gtksourceview, and
-      # capitaine-cursors above renders its SVGs with inkscape at build time, so
-      # a stock `nix flake update` rebuilt inkscape from source to theme an
+      # capitaine-cursors (the pointer until 2026-12) rendered its SVGs with
+      # inkscape at build time, so a stock `nix flake update` rebuilt inkscape
+      # from source to theme an
       # editor widget nothing in this rice uses. The gtksourceview *target*
       # stays on: it writes the same theme to ~/.local/share/gtksourceview-*/,
       # which is where the apps read it from anyway. Upstream turns this off
