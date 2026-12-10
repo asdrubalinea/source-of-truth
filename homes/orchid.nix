@@ -87,12 +87,6 @@ in {
   # default 12 is too small here. Same seam as homes/tempest/default.nix (16).
   stylix.fonts.sizes.terminal = 14;
 
-  # Machine policy: orchid's wallpaper, under both compositors. mkOverride 40
-  # because the rice pins its OLED ground with mkForce (50). It is bright (mean
-  # gray 0.53), so it sits outside the oled/ rotation pool.
-  programs.noctalia.settings.wallpaper.default.path =
-    lib.mkOverride 40 "~/Pictures/Wallpapers/Vice_City_Postcard_landscape.jpg";
-
   # Machine policy: where this machine is. Stated twice — Noctalia geocodes a
   # place name (rices/ember/noctalia.nix keeps it from geolocating by IP), and
   # wlsunset below needs a lat/long.
