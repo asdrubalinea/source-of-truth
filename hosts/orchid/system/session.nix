@@ -2,7 +2,17 @@
   config,
   pkgs,
   ...
-}: {
+}: let
+  # Mango preselected at every greeter start. tuigreet has no default-session
+  # flag: it picks the remembered session, else the alphabetically first. So
+  # the wrapper writes mango as the remembered one each time; F3 still picks
+  # another for one login, and the next greeter is back on mango.
+  sessions = "${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
+  tuigreet = pkgs.writeShellScript "tuigreet-mango-default" ''
+    echo ${sessions}/mango.desktop > /var/cache/tuigreet/lastsession-path
+    exec ${pkgs.tuigreet}/bin/tuigreet "$@"
+  '';
+in {
   # Greeter for the ember rice. Same shape as hosts/tempest/system/session.nix
   # minus its machine policy: no soft-reboot autologin (orchid has no
   # Mod+Shift+R trigger, so `initial_session` is left unset and every greetd
@@ -26,14 +36,14 @@
       # `--sessions` must be `sessionData.desktops`, not /run/current-system/sw —
       # see the long note in hosts/tempest/system/session.nix.
       command = builtins.concatStringsSep " " [
-        "${pkgs.tuigreet}/bin/tuigreet"
+        "${tuigreet}"
         "--time"
         "--asterisks"
         "--remember"
         "--remember-session"
         "--greeting 'orchid // authenticate'"
         "--theme 'container=black;border=darkgray;title=white;greet=darkgray;prompt=white;input=white;action=darkgray;button=yellow;time=darkgray;text=white'"
-        "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+        "--sessions ${sessions}"
       ];
       user = "greeter";
     };

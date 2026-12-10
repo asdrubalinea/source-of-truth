@@ -19,6 +19,16 @@
     [ "''${count:-0}" -ge 1 ] || exit 0
     exec niri-session
   '';
+
+  # Mango preselected at every greeter start. tuigreet has no default-session
+  # flag: it picks the remembered session, else the alphabetically first. So
+  # the wrapper writes mango as the remembered one each time; F3 still picks
+  # another for one login, and the next greeter is back on mango.
+  sessions = "${config.services.displayManager.sessionData.desktops}/share/wayland-sessions";
+  tuigreet = pkgs.writeShellScript "tuigreet-mango-default" ''
+    echo ${sessions}/mango.desktop > /var/cache/tuigreet/lastsession-path
+    exec ${pkgs.tuigreet}/bin/tuigreet "$@"
+  '';
 in {
   # Unlocks the login keyring from the greetd PAM session. Lives here rather
   # than in modules/security.nix because it is meaningless without greetd below.
@@ -35,7 +45,7 @@ in {
         # `--sessions`, not a hard-coded `--cmd`: each compositor layer
         # contributes a wayland-session entry, and tuigreet lists the directory,
         # so adding or removing one changes the menu with no edit here.
-        # `--remember-session` is what makes trying the other one cheap.
+        # `--remember-session` is only the hook for the mango default above.
         #
         # The path MUST be `sessionData.desktops` — sessionPackages go into
         # their own symlinkJoin exported only via XDG_DATA_DIRS, so the
@@ -54,7 +64,7 @@ in {
         # cold-boots off the shelf they're the two facts wanted before login.
         # --asterisks makes a stuck key or dead keyboard visible.
         command = builtins.concatStringsSep " " [
-          "${pkgs.tuigreet}/bin/tuigreet"
+          "${tuigreet}"
           "--time"
           "--battery"
           "--asterisks"
@@ -62,7 +72,7 @@ in {
           "--remember-session"
           "--greeting 'tempest // authenticate'"
           "--theme 'container=black;border=darkgray;title=white;greet=darkgray;prompt=white;input=white;action=darkgray;button=yellow;time=darkgray;text=white'"
-          "--sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions"
+          "--sessions ${sessions}"
         ];
         user = "greeter";
       };
