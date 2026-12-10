@@ -16,6 +16,12 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Prebuilt weekly nix-index database: nix-index itself can no longer build one
+    # (its nix-env query dies on current nixpkgs' removed coqPackages).
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -496,6 +502,7 @@
           # Same as irene@tempest: standalone HM needs niri's HM module wired
           # explicitly. stylix is imported inside homes/orchid.nix.
           niri.homeModules.config
+          inputs.nix-index-database.homeModules.nix-index
 
           ./homes/orchid.nix
 
@@ -521,6 +528,7 @@
           # auto-wire it) so programs.niri.* options exist. stylix is imported
           # inside homes/tempest.
           niri.homeModules.config
+          inputs.nix-index-database.homeModules.nix-index
 
           ./homes/tempest
         ];
