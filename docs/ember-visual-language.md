@@ -10,6 +10,13 @@ is one config key away from being changed, so no decision cleared the ADR bar
 spec. This is the *reasoning*, so that a change made six months from now lands
 in the same language instead of quietly reintroducing what was removed.
 
+**2026-12-10:** the chrome (mango's frames and title bars, the bars, the root)
+moved to a 2000 X desktop in rgb.txt colours — see CONTEXT.md, *glance
+palette*, and `rices/ember/rgb-txt.nix`. The generated HUD ground and its
+`base09` reticle are gone; the ground is a solid darkslategrey root. What
+follows about the bar, the borders, the ground and the reticle describes the
+look before that.
+
 Canonical vocabulary lives in `CONTEXT.md` (**bar**, **body face** / **display
 face**, **machine policy**, **legible size range**). This document does not
 redefine those terms; it explains the design they belong to.
@@ -204,7 +211,7 @@ face, silently, because a string can't be wrong at build time.
 | Windows | square, 2px dim border, 8px inner gaps | `compositors/{niri,mango}` |
 | Cast marker | `base08` border while screencast | `compositors/niri/window-rules.nix` |
 | Instrument panel | Mod+I, floating transient `sitrep` | `rices/ember/sitrep-hud.nix` |
-| Ground | generated HUD bezel | `rices/ember/wallpaper/default.nix` |
+| Ground | solid darkslategrey root (`xsetroot`) | `rices/ember/wallpaper/default.nix` |
 | Pointer | capitaine-cursors-white @ 24 | three places — see gotchas |
 | Terminal cursor | steady block, all four terminals | `{kitty,alacritty,wezterm,konsole}.nix` |
 | Terminal inset | 12px padding, all four terminals | `{kitty,alacritty,wezterm,konsole}.nix` |
@@ -212,18 +219,9 @@ face, silently, because a string can't be wrong at build time.
 | Buffer | NANO face model over base16 | `desktop/helix-theme.nix` |
 | Font packages | 5 families, each one referenced | `rices/ember/fonts.nix` |
 
-The **ground** is worth describing since it's the one thing built from scratch:
-a 3840×2160 PNG, `base00` field, four `base03` corner brackets (4px, 200px arms,
-64px inset), `base03` tick marks down all four edges (3px, 160px apart, 10px
-long with every fifth counted out from the centre drawn at 24px), and a small
-`base09` centre reticle. 0.14% of pixels sit above the ground colour.
-
-The ticks are graduated rather than uniform for the same reason they are short:
-each edge reads as a scale with a marked axis, the centre major lands on the
-reticle's axis, and it costs 0.008 percentage points of lit area because length
-is the cheap axis — the same hierarchy-by-size move as principle 3, applied
-within a single mark type. No line is thinner than 3px because the smallest panel is 0.5×
-and a 2px line lands there as a 1px line at half opacity — a smudge, not a mark.
+The **ground** was the one thing built from scratch, a generated HUD bezel
+(corner brackets, graduated edge ticks, a `base09` reticle, 0.14% lit). It was
+replaced on 2026-12-10 by a solid root; the generator is in git history.
 
 ---
 
@@ -250,7 +248,7 @@ whether it earns being lit.
 **A wallpaper.** Measure it before it goes in `oled/`, with the same command the
 table in `wallpaper/default.nix` records — that directory is the rotation pool
 and nothing unmeasured belongs in it. Bright images go in the flat directory for
-manual picking. Better: extend the generated ground instead, and it can't drift.
+manual picking.
 
 **Something rounded, or a shadow, or blur.** Change the root (principle 2) and
 let it propagate. Do not round one surface. Note that mango's scenefx backend

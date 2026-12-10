@@ -69,8 +69,8 @@
           directory = "~/Pictures/Wallpapers/oled";
 
           # Off by request — the ground stays put. Cycling would raise the
-          # burn-in risk it exists to lower: the generated ground has less
-          # static content than any photograph in the pool.
+          # burn-in risk it exists to lower: the solid root has no static
+          # content at all, which no photograph in the pool can say.
           automation.enabled = false;
 
           # v5 renders NOTHING without a persisted image path — there is no
@@ -82,15 +82,12 @@
           # over this file.
           #
           # The 2000 root (./wallpaper/default.nix): a solid darkslategrey, on
-          # every host. The hud ground stays in the pool for the picker.
+          # every host.
           default.path = lib.mkForce "~/Pictures/Wallpapers/xsetroot-darkslategrey.png";
 
-          # `fit`, not the default `crop`: the ground carries marks at its edges
-          # and crop scales-to-cover and discards the overflow, throwing them
-          # away on any non-16:9 panel. The letterbox is invisible because
-          # fill_color is the image's own ground. Cost is an inset frame on
-          # non-16:9 panels (~150px on eDP-1, ~440px on the ultrawide);
-          # `stretch` hugs the edge instead, at up to 1.34:1 line weight.
+          # `fit`, not the default `crop`: a picked image shows whole,
+          # letterboxed in the root colour below, as X showed a centred
+          # picture on the root.
           fill_mode = "fit";
           # The root colour rather than black, as X showed the root around
           # a centred picture; for the default ground it makes the root seamless.

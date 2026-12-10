@@ -150,7 +150,7 @@
       session = let
         # The link ./wallpaper seeds, by path: reading home.file's source here
         # recurses, since xdg.stateFile is itself built on home.file.
-        ground = "${config.home.homeDirectory}/Pictures/Wallpapers/oled/hud-ground.png";
+        ground = "${config.home.homeDirectory}/Pictures/Wallpapers/xsetroot-darkslategrey.png";
       in {
         isLightMode = false;
         wallpaperPath = ground;
