@@ -13,7 +13,9 @@ in the same language instead of quietly reintroducing what was removed.
 **2026-12-10:** the chrome (mango's frames and title bars, the bars, the root)
 moved to a 2000 X desktop in rgb.txt colours — see CONTEXT.md, *glance
 palette*, and `rices/ember/rgb-txt.nix`. The generated HUD ground and its
-`base09` reticle are gone; the ground is a solid darkslategrey root. What
+`base09` reticle are gone; the ground is a solid darkslategrey root. OpenBSD
+lent the rest: Spleen on the console, getty's banner on the greeter, and a ksh
+prompt and an xconsole on mango's taskbar. What
 follows about the bar, the borders, the ground and the reticle describes the
 look before that.
 
@@ -55,8 +57,9 @@ looked at**.
   agent output is built out of exactly those. See `rices/ember/stylix.nix`.)
 - **Display face** — only ever glanced at. Bar readouts and clock. Strings are
   a handful of characters and are never read as prose, so this is the one place
-  the desktop gets to have a voice. → **Departure Mono**, a pixel font, pointed
-  at exactly one surface.
+  the desktop gets to have a voice. → **Terminus** (the TTF), a bitmap face,
+  pointed at the bars and mango's title bars. (Was Departure Mono until
+  2026-12.)
 
 Putting a monospace face in `sansSerif` is not a category error. In this repo a
 slot is a **role** — "what non-terminal UI renders in" — not a claim about
@@ -205,7 +208,7 @@ face, silently, because a string can't be wrong at build time.
 | | | |
 |---|---|---|
 | Body face | JuliaMono | `rices/ember/stylix.nix` (all three slots) |
-| Display face | Departure Mono | `rices/ember/noctalia.nix` (`shell.font_family`, mkForce) |
+| Display face | Terminus (TTF) | `rices/ember/noctalia.nix` (`shell.font_family`, mkForce) |
 | Palette | Ember 3400K Dark, sharpened | `rices/ember/ember-3400k-dark.yaml` |
 | Bar | flush, square, 1px outline, 32px | `rices/ember/noctalia-widgets.nix` |
 | Windows | square, 2px dim border, 8px inner gaps | `compositors/{niri,mango}` |

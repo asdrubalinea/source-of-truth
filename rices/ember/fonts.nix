@@ -16,12 +16,13 @@
       # Body face — all three stylix text slots. See ./stylix.nix.
       julia-mono
 
-      # Display face — the bar and mango's title bars, pointed at by name in
-      # ./noctalia.nix and ./compositors/mango/mango.nix rather
-      # than occupying a stylix slot. A pixel font: crisp at its design size and
-      # integer multiples, soft anywhere else, which is why nothing that scales
-      # freely gets to use it.
-      departure-mono
+      # Display face — the bars and mango's title bars, pointed at by name in
+      # ./noctalia.nix and ./compositors/mango/{mango,taskbar}.nix rather than
+      # occupying a stylix slot. Terminus, the Linux workstation's bitmap face,
+      # as the TTF traced from its bitmaps: crisp at the bitmap sizes, soft
+      # anywhere else, which is why nothing that scales freely gets to use it.
+      # (Was Departure Mono until 2026-12.)
+      terminus_font_ttf
 
       # Glyph coverage, no letterforms: fallback #2 in wezterm's
       # font_with_fallback, and the family emacs names for nerd-icons. A full

@@ -46,8 +46,8 @@
         # The display face, bar-only as under noctalia (see CONTEXT.md).
         # mkForce because the stylix target sets it from fonts.sansSerif;
         # displayFontFamily is the clock/heading face, DM Serif by default.
-        fontFamily = lib.mkForce "Departure Mono";
-        displayFontFamily = "Departure Mono";
+        fontFamily = lib.mkForce "Terminus (TTF)";
+        displayFontFamily = "Terminus (TTF)";
 
         # Square everywhere, matching the flush bar: windows are the only
         # rounded things on screen (radius 12, set by the compositor layers).

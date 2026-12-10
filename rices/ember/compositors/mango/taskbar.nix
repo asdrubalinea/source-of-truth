@@ -17,22 +17,34 @@
   # noctalia's, reached from the two buttons at the ends.
   label = text: "<span color='${x.grey50}'>${text}</span>";
 
+  # An LED bar of eight segments lit up to the reading, as on a control
+  # panel's meters. waybar picks format-icons[i] by percentage, so entry i has
+  # i lit; ▌ leaves each segment its own gap.
+  meter = lib.genList (i:
+    "<span color='${x.lcd}'>${lib.strings.replicate i "▌"}</span>"
+    + "<span color='${x.grey27}'>${lib.strings.replicate (8 - i) "▌"}</span>") 9;
+
+  # Etched grooves between the panel's sections: a module of one space at
+  # 1px type, drawn as a dark line beside a light one in the CSS. waybar
+  # hides a module whose text is empty, hence the space.
+  grooves = ["custom/groove#a" "custom/groove#b" "custom/groove#c"];
+
   settings = position: {
     layer = "top";
     inherit position;
-    height = 28;
+    height = 32;
     spacing = 0;
 
-    modules-left = ["custom/host" "mango/workspaces" "wlr/taskbar"];
-    modules-right = ["cpu_graph" "load" "memory" "temperature" "battery" "wireplumber" "clock" "custom/ctl"];
+    modules-left = ["custom/host" "custom/groove#a" "mango/workspaces" "custom/groove#b" "wlr/taskbar"];
+    modules-right = ["custom/xconsole" "cpu_graph" "load" "memory" "temperature" "battery" "wireplumber" "custom/groove#c" "clock" "custom/ctl"];
 
-    # The machine's name on the first button, the way a toolchest or a root
-    # menu was labelled; it opens noctalia's launcher. Read at runtime, so the
-    # rice still names no host.
+    # The machine's name on the first button as a ksh prompt reads it
+    # (PS1='\h\$ ', "orchid$"), and like a prompt it takes a command: it opens
+    # noctalia's launcher. Read at runtime, so the rice still names no host.
     "custom/host" = {
       exec = "${pkgs.nettools}/bin/hostname";
       interval = "once";
-      format = "{}";
+      format = "{}$";
       tooltip = false;
       on-click = "${noctalia} msg panel-toggle launcher";
     };
@@ -52,6 +64,18 @@
       on-click-middle = "close";
     };
 
+    # xconsole, which OpenBSD's login screen keeps in its corner: the last
+    # kernel message. journalctl follows the kernel log and each line it
+    # prints replaces the text; escaped, as a message can carry < or &.
+    "custom/xconsole" = {
+      exec = "${pkgs.systemd}/bin/journalctl -k -f -n 1 -o cat";
+      restart-interval = 10;
+      escape = true;
+      max-length = 48;
+      format = "${label "console"} {}";
+      tooltip = false;
+    };
+
     # xload, in a box.
     cpu_graph = {
       interval = 2;
@@ -66,7 +90,8 @@
     };
     memory = {
       interval = 5;
-      format = "${label "mem"} {used:.1f}G";
+      format = "${label "mem"} {icon} {used:.1f}G";
+      format-icons = meter;
       tooltip = false;
     };
     # k10temp's Tctl, what noctalia's cpu_temp showed. 00:18.3 is where every
@@ -78,11 +103,13 @@
       tooltip = false;
     };
     battery = {
-      format = "${label "bat"} {capacity}%";
+      format = "${label "bat"} {icon} {capacity}%";
+      format-icons = meter;
       tooltip = false;
     };
     wireplumber = {
-      format = "${label "vol"} {volume}%";
+      format = "${label "vol"} {icon} {volume}%";
+      format-icons = meter;
       format-muted = "${label "vol"} mute";
       on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
       tooltip = false;
@@ -99,17 +126,25 @@
       tooltip = false;
       on-click = "${noctalia} msg panel-toggle control-center";
     };
-  };
+  }
+  // lib.genAttrs grooves (_: {
+    format = " ";
+    tooltip = false;
+  });
 
   configFile = position: pkgs.writeText "mango-taskbar-${position}.json" (builtins.toJSON (settings position));
 
-  raised = "border-color: ${x.grey35} ${x.black} ${x.black} ${x.grey35};";
-  sunken = "border-color: ${x.black} ${x.grey35} ${x.grey35} ${x.black};";
+  # 2px bevels, Motif's depth: lit on the top-left edge, shadowed on the
+  # bottom-right, GTK mitring the corners where the colours meet.
+  raised = "border-color: ${x.grey52} ${x.black} ${x.black} ${x.grey52};";
+  sunken = "border-color: ${x.black} ${x.grey52} ${x.grey52} ${x.black};";
 
   style = pkgs.writeText "mango-taskbar.css" ''
+    /* Terminus at 16px: a bitmap size at every scale in use (16, 24, 32
+       device px at 1, 1.5, 2), as on the title bars (./mango.nix). */
     * {
-      font-family: "Departure Mono";
-      font-size: 14px;
+      font-family: "Terminus (TTF)";
+      font-size: 16px;
       min-height: 0;
       border-radius: 0;
       box-shadow: none;
@@ -119,30 +154,30 @@
     }
 
     window#waybar {
-      background-color: ${x.grey15};
-      color: ${x.grey75};
+      background-color: ${x.grey19};
+      color: ${x.buttonface};
     }
     /* The panel itself is raised: lit on the side away from the screen edge. */
-    window#waybar.bottom { border-top: 1px solid ${x.grey35}; }
+    window#waybar.bottom { border-top: 1px solid ${x.grey52}; }
     window#waybar.top { border-bottom: 1px solid ${x.black}; }
 
     button, #custom-host, #custom-ctl {
-      background-color: ${x.grey20};
-      color: ${x.grey75};
-      border: 1px solid;
+      background-color: ${x.grey19};
+      color: ${x.buttonface};
+      border: 2px solid;
       ${raised}
       padding: 0 8px;
-      margin: 3px 1px;
+      margin: 4px 1px;
     }
     /* Nothing glowed under the pointer in 2000. */
     button:hover {
-      background-color: ${x.grey20};
+      background-color: ${x.grey19};
     }
     #workspaces button {
       padding: 0 5px;
     }
     #workspaces button.empty {
-      color: ${x.grey40};
+      color: ${x.grey50};
     }
     /* Pressed: the tag on screen and the focused window, in the focused
        title bar's colours. */
@@ -152,21 +187,30 @@
       ${sunken}
     }
     #workspaces button.urgent {
-      background-color: ${x.firebrick};
-      color: ${x.white};
+      background-color: ${x.amber};
+      color: ${x.black};
     }
     #taskbar button {
       padding: 0 10px;
     }
 
+    #custom-groove {
+      font-size: 1px;
+      padding: 0;
+      margin: 5px 5px;
+      border-left: 1px solid ${x.black};
+      border-right: 1px solid ${x.grey52};
+    }
+
     /* Readouts: an LCD behind a sunken bezel. */
-    #cpu_graph, #load, #memory, #temperature, #battery, #wireplumber, #clock {
+    #custom-xconsole, #cpu_graph, #load, #memory, #temperature, #battery,
+    #wireplumber, #clock {
       background-color: ${x.black};
-      color: ${x.lightseagreen};
-      border: 1px solid;
+      color: ${x.lcd};
+      border: 2px solid;
       ${sunken}
       padding: 0 6px;
-      margin: 3px 1px;
+      margin: 4px 1px;
     }
   '';
 

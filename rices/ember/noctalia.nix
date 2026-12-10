@@ -119,7 +119,7 @@
           # body face. Installed in ./fonts.nix; named by string as it occupies
           # no stylix slot. If it looks fuzzy the knob is
           # `bar.default.font_scale` in ./noctalia-widgets.nix, not this.
-          font_family = lib.mkForce "Departure Mono";
+          font_family = lib.mkForce "Terminus (TTF)";
 
           # Off since the negative struts: windows now reach the display edges
           # and already round at radius 12, and this overlay masks a second,

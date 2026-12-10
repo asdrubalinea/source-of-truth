@@ -86,7 +86,7 @@ in
         # so the outline was enabled and invisible. 1px is the hairline that
         # separates the strip from the window now that no margin does.
         border_width = 1.0;
-        border = x.grey40;
+        border = x.grey52;
 
         # 14 → 8 for the flush bar, then 12 with the spacing below: the
         # readouts are bare text now, and bare text needs air to read as
@@ -95,10 +95,10 @@ in
         widget_spacing = 10;
 
         # A Window Maker dock of dockapps (wmcpuload, wmmon): grey labels and
-        # glyphs, values in the LCD's lightseagreen. The label says which
+        # glyphs, values in the LCD's green. The label says which
         # instrument, the number is what you came to read.
         icon_color = x.grey50;
-        color = x.lightseagreen;
+        color = x.lcd;
 
         shadow = false;
         thickness = 32;
@@ -109,7 +109,7 @@ in
         capsule = true;
         capsule_radius = 0.0;
         capsule_fill = "surface";
-        capsule_border = x.grey40;
+        capsule_border = x.grey52;
         capsule_border_width = 1.0;
 
         # Lane entries are widget INSTANCE names; a bare name with no matching
@@ -128,7 +128,7 @@ in
       # noctalia already draws it at 55% alpha.
       widget.workspaces = {
         style = "minimal";
-        focused_color = x.lightseagreen;
+        focused_color = x.lcd;
         occupied_color = x.grey50;
         empty_color = x.grey50;
         # Hover would recolour the letter to the theme's cyan `hover` role;

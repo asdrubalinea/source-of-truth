@@ -239,17 +239,21 @@ in {
         # one decoration. Focused is midnightblue with white text, the old X
         # active title; it is also dim on the OLED (almost all blue subpixel),
         # which matters because a full-width column's title sits in the same
-        # place all day (ADR 0009). The bar's pixel face at 22px: Departure
-        # Mono is drawn on an 11px grid, so only 11/22/33 land its pixels on
-        # whole screen pixels — 14px smeared them into a blur, 11px was too
-        # small. Unfocused text is grey75, the bar's own text colour; grey50
-        # on grey10 was too faint to read. Super+Shift+W hides them all. No
-        # close button: mango draws it as a round macOS dot.
+        # place all day (ADR 0009). Unfocused is grey27 with buttonface text,
+        # the inactive title of the period.
+        #
+        # Terminus, the display face (../../fonts.nix), at 16px: the TTF is
+        # traced from the bitmaps, so it lands on whole pixels only at the
+        # bitmap sizes (12, 14, 16 … 32 device px), and 16px logical is 16, 24
+        # and 32 device px at scale 1, 1.5 and 2 — every scale in use. (Was
+        # Departure Mono 22px, on its 11px grid, for the same reason.)
+        # Super+Shift+W hides them all. No close button: mango draws it as a
+        # round macOS dot, and has no maximize button to pair it with.
         always_show_group_bar = 1;
         group_bar_height = 32;
-        group_bar_decorate_font_desc = "Departure Mono 22px";
-        group_bar_decorate_fg_color = colour "ff" x.grey75;
-        group_bar_decorate_bg_color = colour "ff" x.grey10;
+        group_bar_decorate_font_desc = "Terminus (TTF) Bold 16px";
+        group_bar_decorate_fg_color = colour "ff" x.buttonface;
+        group_bar_decorate_bg_color = colour "ff" x.grey27;
         group_bar_decorate_focus_fg_color = colour "ff" x.white;
         group_bar_decorate_focus_bg_color = colour "ff" x.midnightblue;
         group_bar_decorate_border_width = 0;
@@ -271,14 +275,14 @@ in {
         #
         # urgent_color through split_color are ALSO border colours (mango swaps
         # the border while a window is in that state), so they are dark shades
-        # like the frame: nothing bright on the OLED (the TRIED AND REJECTED
-        # note in ../niri/niri.nix still holds).
+        # like the frame, amber for urgent the one exception: nothing bright on
+        # orchid's OLED (the TRIED AND REJECTED note in ../niri/niri.nix).
         focus_color = colour "ff" x.midnightblue;
-        border_color = colour "ff" x.grey10;
+        border_color = colour "ff" x.grey27;
         # The X root: what shows before noctalia draws, or if it dies. Same
         # colour as the wallpaper (../../wallpaper/default.nix).
         root_color = colour "ff" x.darkslategrey;
-        urgent_color = colour "ff" x.firebrick;
+        urgent_color = colour "ff" x.amber;
         scratchpad_color = colour "ff" x.darkslateblue;
         global_color = colour "ff" x.darkolivegreen;
         overlay_color = colour "ff" x.darkcyan;
