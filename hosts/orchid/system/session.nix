@@ -41,7 +41,7 @@ in {
         "--asterisks"
         "--remember"
         "--remember-session"
-        "--greeting 'orchid // authenticate'"
+        "--greeting 'NixOS/amd64 (orchid) (tty${toString config.services.greetd.settings.terminal.vt})'"
         "--theme 'container=black;border=darkgray;title=white;greet=darkgray;prompt=white;input=white;action=darkgray;button=yellow;time=darkgray;text=white'"
         "--sessions ${sessions}"
       ];

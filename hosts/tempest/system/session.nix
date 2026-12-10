@@ -60,6 +60,9 @@ in {
         # silently ignores unknown keys and colour names, so a typo degrades to
         # stock and the only way to know a key landed is to look.
         #
+        # The greeting is the banner OpenBSD's getty prints over `login:`,
+        # "OpenBSD/amd64 (host) (ttyC0)", with this system's name in it.
+        #
         # --battery/--time are readouts, not decoration: on a laptop that
         # cold-boots off the shelf they're the two facts wanted before login.
         # --asterisks makes a stuck key or dead keyboard visible.
@@ -70,7 +73,7 @@ in {
           "--asterisks"
           "--remember"
           "--remember-session"
-          "--greeting 'tempest // authenticate'"
+          "--greeting 'NixOS/amd64 (tempest) (tty${toString config.services.greetd.settings.terminal.vt})'"
           "--theme 'container=black;border=darkgray;title=white;greet=darkgray;prompt=white;input=white;action=darkgray;button=yellow;time=darkgray;text=white'"
           "--sessions ${sessions}"
         ];
