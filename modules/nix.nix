@@ -31,9 +31,6 @@
             "https://cosmic.cachix.org/"
           ]
         );
-      # No CachyOS kernel cache: xddxdd's attic (lantian) was taken down after a
-      # server compromise (xddxdd/nix-cachyos-kernel#110) and its signing key is
-      # no longer trusted, so the kernel builds locally on every host.
 
       # Corresponding public keys
       trusted-public-keys =

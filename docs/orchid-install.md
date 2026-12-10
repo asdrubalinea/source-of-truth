@@ -3,7 +3,7 @@
 New tower: Ryzen 7 7800X3D, 64 GiB, discrete AMD GPU (amdgpu +
 LACT, `modules/hardware/gpu-amd.nix`), no dedicated NIC. A **clean install** —
 nothing is carried over from the old box. End state: **ZFS-on-LUKS** on a single NVMe, **tmpfs root + impermanence**,
-systemd-boot (no Secure Boot), CachyOS LTS `zen4` kernel, the ember rice
+systemd-boot (no Secure Boot), nixpkgs LTS kernel, the ember rice
 (niri + mango behind tuigreet), as on tempest.
 
 Same shape as tempest, minus lanzaboote and ucodenix. The reasoning behind the

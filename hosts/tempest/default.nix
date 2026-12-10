@@ -55,8 +55,7 @@
       #     impermanence). The `tempest-vm` build uses disko's `vmWithDisko`, which
       #     formats a virtual disk straight from the disko.devices spec below, so
       #     the VM mounts the same datasets and exercises the same impermanence
-      #     bind-mounts. boot.nix's CachyOS LTS kernel is kept in both because the
-      #     out-of-tree ZFS build needs it (see system/zfs.nix). ---
+      #     bind-mounts. boot.nix (the LTS kernel ZFS needs) is kept in both. ---
       inputs.disko.nixosModules.disko
       inputs.impermanence.nixosModules.impermanence
       ../../disks/tempest.nix

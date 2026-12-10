@@ -20,8 +20,7 @@ in {
     cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
 
     # SMU mailbox driver (/sys/kernel/ryzen_smu_drv), which curve-optimizer
-    # below uses to set Curve Optimizer from Linux instead of the BIOS. Needs kernel.dev, which the
-    # CachyOS cache doesn't carry, so enabling it builds the kernel once locally.
+    # below uses to set Curve Optimizer from Linux instead of the BIOS.
     cpu.amd.ryzen-smu.enable = true;
 
     # enableAllFirmware (rather than just redistributable) so a wifi/ethernet

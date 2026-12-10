@@ -1,23 +1,16 @@
 {pkgs, ...}: {
   boot = {
-    # CachyOS kernel, same choice as tempest. -zen4 is this CPU exactly (Ryzen 7
-    # 7800X3D), with no compromise — unlike tempest, where the same variant is
-    # only the closest target for a Zen5 part.
-    #
-    # LTS, not -latest, because nixpkgs refuses to EVALUATE when the kernel
-    # outruns OpenZFS support. See hosts/tempest/system/boot.nix for the full
-    # note and the zfs_cachyos escape hatch.
+    # kernelPackages left at nixpkgs' LTS default, as on tempest; see
+    # hosts/tempest/system/boot.nix for why (and why it is no longer CachyOS).
     #
     # No scx here, unlike tempest: scx_lavd --autopower is a laptop
     # power-vs-latency lever, and this box has neither a battery nor an
     # interactive session to protect. In-kernel EEVDF runs.
-    kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-lts-lto-zen4;
-
     # Power: idle watts over the last microsecond of latency. Until 2026-10-21
     # this block picked performance (EPP 0, ASPM off), and the box idled at
     # ~84 W at the wall (Tapo) with the CPU package at ~30 W.
     kernelParams = [
-      # Already the CachyOS default; pinned so it can't drift. Same as tempest.
+      # Already the kernel default; pinned so it can't drift. Same as tempest.
       "amd_pstate=active"
       # amd-pstate-epp has no real governors, only two policies, and this picks
       # the policy at driver init, so no cpupower unit is needed. "powersave"
@@ -33,17 +26,20 @@
       # those save milliwatts per NVMe on a desktop, and the ZFS pool lives on
       # those links. Was "performance" (all off); the BIOS's choice is unknown.
       "pcie_aspm.policy=powersave"
-      # Keep the panic trace. The CachyOS kernel builds efi-pstore in but with
+      # Keep the panic trace. The old CachyOS kernel built efi-pstore with
       # CONFIG_EFI_VARS_PSTORE_DEFAULT_DISABLE=y, so /sys/fs/pstore had no
       # backend at all ("(null)") — which is why the 2026-10-07 death and the
-      # 2026-10-09 oops left nothing behind. This registers the EFI variable
-      # store as the backend; kernel.panic_on_oops below is what writes to it.
+      # 2026-10-09 oops left nothing behind. nixpkgs' kernel enables it by
+      # default; pinned so a kernel swap can't silently undo it.
+      # kernel.panic_on_oops below is what writes to it.
       "efi_pstore.pstore_disable=0"
+      # Full preemption, as the CachyOS kernel built in; nixpkgs defaults to lazy.
+      "preempt=full"
     ];
     # Deliberately left alone: CPU mitigations, which stay on because ocelot
     # and cage rely on them for isolation; C-states (disabling them takes away
-    # boost headroom on Zen 4); and the scheduler, preemption and HZ, which the
-    # CachyOS kernel already sets (EEVDF, full preempt, 1000 Hz, LTO, znver4).
+    # boost headroom on Zen 4); and the scheduler and HZ, which the kernel
+    # already sets (EEVDF, 1000 Hz).
 
     kernelModules = [
       "kvm-amd"

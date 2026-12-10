@@ -53,12 +53,15 @@ ways, so the layout is deliberate, not incidental.
   scheduler on a base ZFS supports. (The variant in use is
   `linuxPackages-cachyos-lts-lto-zen4` — *not* a `-bore` one; it runs EEVDF
   underneath scx. See `hosts/tempest/system/boot.nix`.)
+  *Superseded 2026-12-10:* the kernel is now nixpkgs' default LTS
+  `linuxPackages` (with `preempt=full`), because the CachyOS binary cache was
+  gone and every host compiled the kernel locally. The LTS constraint stands.
 
 ## Consequences
 
 - Kernel bumps on tempest are constrained to what nixpkgs' ZFS supports (every
   ZFS attribute caps at `kernelMaxSupportedMajorMinor = "7.0"`, so this is not a
-  choice between attributes); stay on the `-lts` CachyOS variant.
+  choice between attributes); stay on an LTS kernel.
   `boot.zfs.package` is deliberately left at the module default — `pkgs.zfs`,
   currently `zfs_2_4` — rather than pinned to `zfs_unstable`; see the comment in
   `hosts/tempest/system/zfs.nix`.

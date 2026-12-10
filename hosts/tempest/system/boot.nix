@@ -5,8 +5,8 @@
     # cores. A faulting scheduler transparently falls back to the in-kernel one,
     # so this is one-line reversible.
     #
-    # While loaded it governs EVERY task, so the kernel variant below is only
-    # the fallback — `default_sched` here is the lever, not the kernel choice.
+    # While loaded it governs EVERY task, so the in-kernel EEVDF is only the
+    # fallback — `default_sched` here is the lever, not the kernel choice.
     # Runtime check: /sys/kernel/sched_ext/state and .../root/ops, or `scxctl get`.
     #
     # scx_loader starts default_sched in Auto mode; auto_mode replaces lavd's
@@ -21,20 +21,11 @@
   };
 
   boot = {
-    # CachyOS patches + tunings (HZ=1000, full preempt, sched_ext), clang/ThinLTO,
-    # -march=znver4. NOT BORE — that's a separate attr; this runs EEVDF under scx.
-    #
-    # LTS, not -latest: nixpkgs refuses to EVALUATE when the kernel outruns
-    # OpenZFS support (every ZFS attr caps at kernelMaxSupportedMajorMinor 7.0,
-    # -latest is 7.1.x), so the rebuild dies before compiling. See ADR 0001. The
-    # way out, if a newer kernel is ever needed, is
-    # `boot.zfs.package = config.boot.kernelPackages.zfs_cachyos` — but that
-    # removes the guard rather than satisfying it, so validate separately.
-    #
-    # -zen4 already implies AVX-512 plus AMD tuning, so it is strictly richer
-    # than -x86_64-v4; switching to that is a downgrade. There is no znver5
-    # target upstream, so this is the top rung for Krackan Point.
-    kernelPackages = pkgs.cachyosKernels.linuxPackages-cachyos-lts-lto-zen4;
+    # kernelPackages left at the default, nixpkgs' LTS `linuxPackages`: it comes
+    # prebuilt from cache.nixos.org and has HZ=1000, sched_ext and ntsync. Not
+    # `_latest`: nixpkgs refuses to EVALUATE when the kernel outruns OpenZFS
+    # support. Was CachyOS LTS (lto-zen4) until 2026-12-10, dropped because its
+    # binary cache was gone and every host compiled it locally. See ADR 0001.
 
     # NOT a hibernation resume target — ZFS root forces `nohibernate`. Kept only
     # so the param is in place should hibernation become viable.
@@ -47,6 +38,8 @@
       # no EPP, which makes TLP's CPU_ENERGY_PERF_POLICY inert.
       # See docs/framework-control-cpu-frequency.md.
       "amd_pstate=active"
+      # Full preemption, as the CachyOS kernel built in; nixpkgs defaults to lazy.
+      "preempt=full"
       # No `mem_sleep_default=deep`: this firmware reports no S3, so "deep" is
       # silently ignored and s2idle (S0ix) is the only suspend state.
     ];

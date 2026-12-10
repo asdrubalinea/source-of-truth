@@ -42,7 +42,7 @@ server and a Pi — plus Home Manager for `irene` — from a single declarative 
 
 | Host | What it is | Highlights |
 |------|------------|------------|
-| **`tempest`** ⛈️ | Framework AMD AI 300 laptop | `disko` + `impermanence` + `lanzaboote` (secure boot) + `ucodenix`, CachyOS kernel, ZFS-on-LUKS, [niri](https://github.com/YaLTeR/niri) or [mango](https://github.com/mangowm/mango), chosen at the greeter |
+| **`tempest`** ⛈️ | Framework AMD AI 300 laptop | `disko` + `impermanence` + `lanzaboote` (secure boot) + `ucodenix`, ZFS-on-LUKS, [niri](https://github.com/YaLTeR/niri) or [mango](https://github.com/mangowm/mango), chosen at the greeter |
 | **`orchid`** 🌸 | Tower (7800X3D, 64 GiB) | disko ZFS-on-LUKS + impermanence, ember rice (niri + mango), standalone Home Manager |
 | **`hydra`** 🐍 | QEMU guest server | Caddy, Grafana, Glance — the always-on box |
 | **`tempest-vm`** 📦 | tempest, minus the hardware | same config with the physical layer dropped — disko + impermanence + niri in QEMU, via `./build-vm` |
@@ -160,7 +160,7 @@ Tempest's Home Manager builds from a **separate** `nixpkgs-home` input (also tra
 unstable), so `update-home` can advance the HM channel without disturbing the system
 channel. Same overlays apply to both, so `pkgs.stable.foo` resolves identically everywhere.
 
-Other global overlays: `emacs-overlay`, `niri`, `claude-code`, `nix-cachyos-kernel`,
+Other global overlays: `emacs-overlay`, `niri`, `claude-code`,
 plus a `helix` Steel-plugin build. `allowUnfree = true`.
 
 ---

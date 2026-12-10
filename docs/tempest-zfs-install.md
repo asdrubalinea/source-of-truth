@@ -222,7 +222,7 @@ Then restore the rest:
   `verify` is clean.
 - **Won't boot after enabling Secure Boot:** disable Secure Boot in BIOS to get
   back in; you'll still have a working lanzaboote system to fix things.
-- **Kernel constraint:** stay on `linuxPackages-cachyos-lts-lto-zen4`. ZFS is
+- **Kernel constraint:** stay on an LTS kernel (nixpkgs' default `linuxPackages`). ZFS is
   out-of-tree; a `-latest` kernel will fail to evaluate when it outruns OpenZFS.
 - **Growing swap later** (after a RAM upgrade — hibernation needs swap ≥ RAM):
   the root LV is at 95%, so there's ~5% free VG. `sudo swapoff -a` →

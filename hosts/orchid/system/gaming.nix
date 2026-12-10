@@ -70,7 +70,7 @@
   };
 
   # NTSYNC: Wine's NT sync primitives in the kernel, which GE-Proton uses over
-  # fsync whenever /dev/ntsync exists. The CachyOS kernel builds it as a module
+  # fsync whenever /dev/ntsync exists. The kernel builds it as a module
   # that nothing autoloads, and no udev rule in this system opens the node up.
   boot.kernelModules = ["ntsync"];
   services.udev.extraRules = ''

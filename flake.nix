@@ -35,16 +35,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     ucodenix.url = "github:e-tho/ucodenix";
-    nix-cachyos-kernel = {
-      url = "github:xddxdd/nix-cachyos-kernel/release";
-      # No `follows`: upstream's attic cache only holds paths built against its
-      # own nixpkgs pin, and the overlay below is `overlays.pinned` so the kernel
-      # (and its -dev, which orchid's ryzen-smu needs) comes from that cache.
-      # With `overlays.default` it was compiled against our nixpkgs and broke on
-      # 2026-10-06: lld -r produced an objtool-in.o with dangling section symbols.
-      # The ZFS kmod then comes from the pinned set too — keep its version equal
-      # to boot.zfs.package's userland after a bump.
-    };
 
     # --- Desktop/UI Components ---
     hyprland = {
@@ -193,7 +183,6 @@
     lanzaboote,
     ucodenix,
     claude-code,
-    nix-cachyos-kernel,
     ...
   }: let
     defaultSystem = "x86_64-linux";
@@ -316,7 +305,6 @@
       # `pkgs.mitos`. Unlike helix, its pinned tree-sitter-perl already renamed
       # the vendored bsearch (tsp_bsearch), so no glibc 2.44 grammar patch.
       inputs.mitos.overlays.default
-      nix-cachyos-kernel.overlays.pinned
     ];
 
     nixpkgsConfig = {

@@ -17,15 +17,15 @@
     priority = 100; # higher than the disk swap, so zram is used first
   };
 
-  # Must be explicit — the CachyOS kernel ships zswap ON, and in front of zram
+  # Off by default in nixpkgs' kernel, but the CachyOS one shipped it ON, so
+  # pinned off for any future kernel swap. In front of zram
   # it holds the data in its own pool while charging zram a swap slot per page,
   # so slots run out and the allocator spills to the disk swap under no real
   # pressure (measured on tempest).
   boot.kernelParams = ["zswap.enabled=0"];
 
   boot.kernel.sysctl = {
-    # 100 is what the CachyOS kernel already runs with; stated so it can't
-    # drift. Not past 100: on ZFS the file cache is the ARC, which swappiness
+    # 100, not the default 60 (which assumes slow disk swap). Not past 100: on ZFS the file cache is the ARC, which swappiness
     # does not govern.
     "vm.swappiness" = 100;
 

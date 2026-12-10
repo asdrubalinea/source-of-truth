@@ -12,7 +12,8 @@
     priority = 100; # higher than the disk swap, so zram is used first
   };
 
-  # Must be explicit — the CachyOS kernel ships zswap ON, and it interposes in
+  # Off by default in nixpkgs' kernel, but the CachyOS one shipped it ON, so
+  # pinned off for any future kernel swap. zswap interposes in
   # front of zram: it charges zram a swap slot per page while keeping the data
   # in its own pool, so slots run out (measured: 13.7 of 15.3 GiB of slots
   # holding 3 GiB of data) and the allocator spills to the disk swap under no
@@ -36,7 +37,7 @@
   # this host is shortest on), the vm.dirty_* knobs (ZFS accounts dirty data
   # per txg, not via page-cache writeback), and nmi_watchdog /
   # split_lock_mitigate / compaction_proactiveness / THP / max_map_count
-  # (already tuned by the CachyOS kernel or by nixpkgs).
+  # (already tuned by nixpkgs).
   #
   # Note a second module defining vm.swappiness is an eval-time conflict, not
   # a silent override.
