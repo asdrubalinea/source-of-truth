@@ -14,7 +14,15 @@
   # wear over two strips of the QD-OLED instead of one. config-set writes the
   # state-dir settings.toml override, which beats `position` below and survives
   # restarts. shortcut: a 53-week year gives two odd weeks back to back.
+  #
+  # Also off entirely under mango, whose bar is its own taskbar
+  # (./compositors/mango/taskbar.nix); branched on the live session, as
+  # ./swayidle.nix does. Runs on every noctalia start, so logging into niri
+  # turns it back on.
   barFlip = pkgs.writeShellScript "noctalia-bar-flip" ''
+    set -e
+    if [ "''${XDG_CURRENT_DESKTOP:-}" = mango ]; then on=false; else on=true; fi
+    ${noctalia} msg config-set bar.default.enabled "$on"
     if (( 10#$(${pkgs.coreutils}/bin/date +%V) % 2 )); then pos=bottom; else pos=top; fi
     exec ${noctalia} msg config-set bar.default.position "'$pos'"
   '';

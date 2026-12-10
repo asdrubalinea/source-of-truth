@@ -7,9 +7,14 @@
   darkslategrey = "2f4f4f"; # the root: xsetroot -solid darkslategrey
   midnightblue = "191970"; # focused frame and title
   white = "ffffff"; # focused title text
+  black = "000000"; # bevel shadow, LCD ground
   grey10 = "1a1a1a"; # unfocused frame and title
-  grey40 = "666666"; # box outlines
+  grey15 = "262626"; # mango's taskbar
+  grey20 = "333333"; # raised buttons
+  grey35 = "595959"; # bevel highlight
+  grey40 = "666666"; # box outlines, empty tags
   grey50 = "7f7f7f"; # labels, unfocused title text
+  grey75 = "bfbfbf"; # button text
   lightseagreen = "20b2aa"; # the dockapp LCD
   firebrick = "b22222"; # urgent
   darkslateblue = "483d8b"; # scratchpad

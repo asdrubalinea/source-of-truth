@@ -146,7 +146,9 @@ modes fused into one complaint. The glossary keeps them apart.
   _Flagged ambiguity_: on tempest the bar is Noctalia's, and the only surviving
   **waybar** is a module-less black rectangle that exists purely to reserve the
   **marquee** — a bar in name and process only, with nothing on it. "The bar"
-  never means that one. Which units a bar readout watches is **machine policy**.
+  never means that one. Under **mango** the bar is mango's own: a waybar
+  taskbar (`rices/ember/compositors/mango/taskbar.nix`), and Noctalia's hides
+  itself for that session. Which units a bar readout watches is **machine policy**.
   The bar's *edge treatment* — whether it floats with a margin or sits flush,
   and whether its corners are square or rounded — is the desktop's edge
   treatment: window corner rounding and the outer struts are both derived from

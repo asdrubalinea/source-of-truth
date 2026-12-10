@@ -46,7 +46,9 @@ Identical unless the right column says otherwise.
 ## Behaves differently
 
 - **It looks like 2000.** Title bar on every window, no gaps, no shadows,
-  no animations. niri keeps the modern look; the palette and the bar are shared.
+  no animations, and its own bar: a waybar taskbar with bevelled buttons
+  (`compositors/mango/taskbar.nix`). Noctalia's bar hides under mango; its
+  launcher and control center open from the first and last taskbar buttons.
 - **Workspaces are tags.** Ten of them, always present, and a window can be on
   more than one. Nothing disappears when you empty it, and there is no dynamic
   workspace list to scroll past the end of.

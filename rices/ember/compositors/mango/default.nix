@@ -17,5 +17,6 @@
   imports = [
     inputs.mangowm.hmModules.mango
     ./mango.nix
+    ./taskbar.nix
   ];
 }
