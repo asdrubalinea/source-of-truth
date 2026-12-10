@@ -83,10 +83,6 @@ in {
   rices.ember.niri.enable = true;
   rices.ember.mango.enable = true;
 
-  # Trying Dux Modular Shell in noctalia's place (rices/ember/dms.nix). Delete
-  # this line to go back.
-  rices.ember.shell = "dms";
-
   # Machine policy: a readable terminal size on THIS machine's panels. The rice
   # deliberately leaves this unset rather than branching on hostname.
   stylix.fonts.sizes.terminal = 16;
