@@ -94,6 +94,17 @@
       '';
     };
 
+    panelsOffAfter = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 600;
+      description = ''
+        Seconds of inactivity before the panels power off. The default goes dark
+        with the lock. An OLED wants it much sooner, since a dark panel is its
+        best burn-in protection; that is machine policy, set from homes/<host>/.
+        Consumed by ./swayidle.nix.
+      '';
+    };
+
     ddcSleepMonitors = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];

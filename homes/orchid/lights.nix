@@ -10,6 +10,7 @@
 # TAPO_PASSWORD / TAPO_IP in ~/.config/lights/env, the fixed path connect()
 # reads (a user service has no working directory to find a .env in).
 {
+  config,
   inputs,
   pkgs,
   ...
@@ -48,18 +49,18 @@ in {
     Install.WantedBy = ["graphical-session.target"];
   };
 
-  # The same 120s as the rice's panels-off timer, so the desk goes dark with the
-  # screens and comes back with them, back in the flag.
+  # The same timeout as the panels going off (rices.ember.panelsOffAfter), so
+  # the desk goes dark with the screens and comes back with them, in the flag.
   services.swayidle.timeouts = [
     {
-      timeout = 120;
+      timeout = config.rices.ember.panelsOffAfter;
       command = unless-ps5 (lights-cmd 15 "lights off");
       resumeCommand = lights-cmd 15 "flag trans";
     }
     {
       # The case LEDs follow: the root rgb-heat service turns them black while
       # this file exists (hosts/orchid/system/rgb-heat.py).
-      timeout = 120;
+      timeout = config.rices.ember.panelsOffAfter;
       command = unless-ps5 "${pkgs.coreutils}/bin/touch $XDG_RUNTIME_DIR/case-leds-off";
       resumeCommand = "${pkgs.coreutils}/bin/rm -f $XDG_RUNTIME_DIR/case-leds-off";
     }

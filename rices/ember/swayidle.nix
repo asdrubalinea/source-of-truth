@@ -186,10 +186,10 @@ in
           command = "${pkgs.systemd}/bin/loginctl lock-session";
         }
         {
-          # OLED anti burn-in, and the earliest timer on purpose — a dark panel
-          # is the best protection, which makes the 300s screensaver and 600s
-          # lock effectively unreachable on-screen (kept for the manual paths).
-          timeout = 120;
+          # How soon is machine policy (rices.ember.panelsOffAfter): with the
+          # lock by default, much earlier on an OLED, where it makes the 300s
+          # screensaver and 600s lock unreachable on-screen.
+          timeout = config.rices.ember.panelsOffAfter;
           command = "${monitorPower} off";
           resumeCommand = "${monitorPower} on";
         }

@@ -98,11 +98,15 @@ in {
     longitude = -15.4363;
   };
 
+  # Machine policy: orchid's panel is an OLED, so it goes dark after 2 minutes
+  # rather than the rice's 10 — a dark panel is the best burn-in protection.
+  rices.ember.panelsOffAfter = 120;
+
   # Park wlsunset while the panels are dark. It pushes a new gamma table every
   # ~9s through dawn and dusk, and each push wakes the 9070 XT out of idle even
   # with every output powered off: +30 W at the wall for the 40 min of each
-  # ramp, nobody at the desk for the morning one. Same 120s as the rice's
-  # panels-off timer; a list option, so this merges with the rice's timeouts.
+  # ramp, nobody at the desk for the morning one. Same timeout as the panels
+  # going off; a list option, so this merges with the rice's timeouts.
   # On start it applies the current temperature at once, so resume shows no
   # step. An explicit stop doesn't trip the Restart=always below. --no-block
   # because swayidle runs commands synchronously.
@@ -112,7 +116,7 @@ in {
   # send it a Wake-on-LAN packet.
   services.swayidle.timeouts = [
     {
-      timeout = 120;
+      timeout = config.rices.ember.panelsOffAfter;
       command = "${pkgs.systemd}/bin/systemctl --user --no-block stop wlsunset.service";
       resumeCommand = "${pkgs.systemd}/bin/systemctl --user --no-block start wlsunset.service";
     }
