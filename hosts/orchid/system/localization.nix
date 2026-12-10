@@ -5,8 +5,9 @@
 
   console = {
     earlySetup = true;
-    font = "${pkgs.terminus_font}/share/consolefonts/ter-132n.psf.gz";
-    packages = with pkgs; [terminus_font];
+    # Spleen, OpenBSD's console font, at the 16x32 cell ter-132n had.
+    font = "${pkgs.spleen}/share/consolefonts/spleen-16x32.psfu";
+    packages = with pkgs; [spleen];
     keyMap = "us";
   };
 }
