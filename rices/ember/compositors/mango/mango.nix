@@ -7,10 +7,9 @@
 }: let
   cfg = config.rices.ember;
 
-  # Stylix's palette WITHOUT the leading '#': mango takes colours as 0xRRGGBBAA,
-  # so the hex pairs are concatenated by hand below. (The niri layer uses
-  # `.withHashtag` for the same values — same scheme, different literal syntax.)
-  c = config.lib.stylix.colors;
+  # The chrome's rgb.txt palette, hex WITHOUT the leading '#': mango takes
+  # colours as 0xRRGGBBAA, so the hex pairs are concatenated by hand below.
+  x = import ../../rgb-txt.nix;
   colour = alpha: base: "0x${base}${alpha}";
 
   windowRules = import ./window-rules.nix;
@@ -213,12 +212,19 @@ in {
         scroller_structs = 0;
         scroller_proportion_preset = "0.5,0.8,1.0";
 
+        # --- The look: xsetroot, circa 2000 --------------------------------
+        # mango is where the rice deliberately parts from niri: the X desktop
+        # of a 2000 nerd, fvwm2 on a darkslategrey root. Windows butt against
+        # each other and the screen edge, every window has a frame and a title
+        # bar, nothing casts a shadow and nothing eases in. The chrome's
+        # colours are rgb.txt names (../../rgb-txt.nix), not ember's; the apps
+        # inside the frames keep ember. niri keeps the modern look.
+
         # --- Dimensions ----------------------------------------------------
-        # 8px between windows, none at the screen edge. mango splits inner and
-        # outer directly, so it needs no negative-strut trick as niri does.
-        border_px = 2;
-        gap_inner_horizontal = 8;
-        gap_inner_vertical = 8;
+        # No gaps: they are a 2010s invention. 3px, a frame you can see.
+        border_px = 3;
+        gap_inner_horizontal = 0;
+        gap_inner_vertical = 0;
         gap_outer_horizontal = 0;
         gap_outer_vertical = 0;
         # Square, derived from the bar's edge treatment exactly as niri's
@@ -226,48 +232,63 @@ in {
         border_radius = 0;
         smart_gaps = 0;
 
+        # --- Title bars ----------------------------------------------------
+        # mango's group bar (the tab strip it draws over a window group) shown
+        # on every window, which makes it the twm/fvwm title bar. Same colour
+        # as the frame and no border of its own, so frame and title read as
+        # one decoration. Focused is midnightblue with white text, the old X
+        # active title; it is also dim on the OLED (almost all blue subpixel),
+        # which matters because a full-width column's title sits in the same
+        # place all day (ADR 0009). The bar's pixel face at the bar's 14px
+        # (noctalia's body size); at 11px it read smaller than the bar.
+        # Super+Shift+W hides them all. No close button: mango draws it as a
+        # round macOS dot.
+        always_show_group_bar = 1;
+        group_bar_height = 24;
+        group_bar_decorate_font_desc = "Departure Mono 14px";
+        group_bar_decorate_fg_color = colour "ff" x.grey50;
+        group_bar_decorate_bg_color = colour "ff" x.grey10;
+        group_bar_decorate_focus_fg_color = colour "ff" x.white;
+        group_bar_decorate_focus_bg_color = colour "ff" x.midnightblue;
+        group_bar_decorate_border_width = 0;
+        group_bar_decorate_corner_radius = 0;
+        group_bar_decorate_padding_x = 8;
+        group_bar_decorate_padding_y = 0;
+
         # --- Effects -------------------------------------------------------
-        # scenefx can do more than niri (blur, per-window opacity), deliberately
-        # unused: the brief was "the same desktop, different engine".
+        # None: no compositing manager in 2000, so no blur and no shadows.
         blur = 0;
-        shadows = 1;
-        shadow_only_floating = 1;
+        shadows = 0;
         focused_opacity = 1.0;
         unfocused_opacity = 1.0;
 
         # --- Colours -------------------------------------------------------
-        # Derived from the stylix scheme, same two values the niri layer uses:
-        # active base03 at 45%, inactive base01 at 15%. Noctalia ships its own
+        # rgb.txt names, matching the title bars above. Noctalia ships its own
         # mango colour template — leave it OFF, it would write into
         # ~/.config/mango, which HM owns as a read-only store symlink.
         #
-        # urgent_color through split_color are ALSO border colours (mango swaps the
-        # border while a window is in that state), so they take the same alpha as
-        # the focused border. At ff they were the one thing glowing at full
-        # brightness against near-black. root_color/shadows_color aren't borders
-        # and stay opaque. (See the TRIED AND REJECTED note in ../niri/niri.nix.)
-        focus_color = colour "73" c.base03;
-        border_color = colour "26" c.base01;
-        root_color = colour "ff" c.base00;
-        urgent_color = colour "73" c.base08;
-        scratchpad_color = colour "73" c.base0E;
-        global_color = colour "73" c.base0D;
-        overlay_color = colour "73" c.base0C;
-        # Same as focus_color: a maximized window keeps the ordinary border
-        # instead of turning green.
-        maximized_screen_color = colour "73" c.base03;
-        shadows_color = colour "ff" c.base00;
-        split_color = colour "73" c.base0A;
-        drop_color = colour "80" c.base0A;
+        # urgent_color through split_color are ALSO border colours (mango swaps
+        # the border while a window is in that state), so they are dark shades
+        # like the frame: nothing bright on the OLED (the TRIED AND REJECTED
+        # note in ../niri/niri.nix still holds).
+        focus_color = colour "ff" x.midnightblue;
+        border_color = colour "ff" x.grey10;
+        # The X root: what shows before noctalia draws, or if it dies. Same
+        # colour as the wallpaper (../../wallpaper/default.nix).
+        root_color = colour "ff" x.darkslategrey;
+        urgent_color = colour "ff" x.firebrick;
+        scratchpad_color = colour "ff" x.darkslateblue;
+        global_color = colour "ff" x.darkolivegreen;
+        overlay_color = colour "ff" x.darkcyan;
+        # Same as focus_color: a maximized window keeps the ordinary frame.
+        maximized_screen_color = colour "ff" x.midnightblue;
+        split_color = colour "ff" x.darkgoldenrod;
+        drop_color = colour "80" x.darkgoldenrod;
 
         # --- Animations ----------------------------------------------------
-        # niri runs its own animations at `slowdown = 0.7`; these are mango's
-        # defaults times roughly that, so window motion feels the same speed.
-        animations = 1;
-        animation_duration_open = 280;
-        animation_duration_close = 210;
-        animation_duration_move = 350;
-        animation_duration_tag = 210;
+        # Off: in 2000 a window was simply there, and a tag switch was a
+        # repaint. (Were niri's speed, mango's defaults times ~0.7.)
+        animations = 0;
 
         # --- Focus and pointer ---------------------------------------------
         sloppy_focus = 1; # niri: input.focus-follows-mouse
@@ -336,6 +357,7 @@ in {
             "SUPER,q,killclient"
             "SUPER,f,togglefullscreen"
             "SUPER,m,togglemaximizescreen"
+            "SUPER+SHIFT,w,togglegroupbar"
             "SUPER+SHIFT,space,centerwin"
             "SUPER,e,toggleoverview"
             "SUPER+SHIFT,e,quit"

@@ -80,7 +80,10 @@
           # also pins this at normal priority. The picker still overrides it
           # live via ~/.local/state/noctalia/settings.toml, which deep-merges
           # over this file.
-          default.path = lib.mkForce "~/Pictures/Wallpapers/oled/hud-ground.png";
+          #
+          # The 2000 root (./wallpaper/default.nix): a solid darkslategrey, on
+          # every host. The hud ground stays in the pool for the picker.
+          default.path = lib.mkForce "~/Pictures/Wallpapers/xsetroot-darkslategrey.png";
 
           # `fit`, not the default `crop`: the ground carries marks at its edges
           # and crop scales-to-cover and discards the overflow, throwing them
@@ -89,7 +92,9 @@
           # non-16:9 panels (~150px on eDP-1, ~440px on the ultrawide);
           # `stretch` hugs the edge instead, at up to 1.34:1 line weight.
           fill_mode = "fit";
-          fill_color = config.lib.stylix.colors.withHashtag.base00;
+          # The root colour rather than black, as X showed the root around
+          # a centred picture; for the default ground it makes the root seamless.
+          fill_color = "#${(import ./rgb-txt.nix).darkslategrey}";
         };
 
         brightness.enable_ddcutil = true;
@@ -109,7 +114,7 @@
         };
 
         shell = {
-          # THE DISPLAY FACE, and the only surface that gets it (see CONTEXT.md).
+          # THE DISPLAY FACE (see CONTEXT.md); mango's title bars name it too.
           # A pixel font suits a readout you glance at, not a buffer you read
           # for an hour — hence pointed here rather than put in a stylix slot,
           # which would drag GTK and every editor's chrome along. mkForce
@@ -123,6 +128,22 @@
           # and already round at radius 12, and this overlay masks a second,
           # differently-sized curve on top. One rounding wins.
           screen_corners.enabled = false;
+
+          # The 2000 look of the bar (./noctalia-widgets.nix) carried into what
+          # it opens: square panels and launcher, no drop shadow, and nothing
+          # slides or fades — a panel is drawn, as a Motif menu was. Shared, so
+          # niri gets it too.
+          corner_radius_scale = 0.0;
+          animation.enabled = false;
+          panel.shadow = false;
+
+          # The launcher as the fvwm root menu: a list of names, no icons, no
+          # category chips.
+          launcher = {
+            layout = "simple";
+            show_icons = false;
+            categories = false;
+          };
 
           # Noctalia "adopts orphaned selections", which raced every copy:
           # Gecko/Chromium serve empty data for ~6ms after announcing a

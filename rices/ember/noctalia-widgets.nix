@@ -7,6 +7,9 @@
   cfg = config.rices.ember;
   noctalia = lib.getExe config.programs.noctalia.package;
 
+  # The chrome's rgb.txt palette (./rgb-txt.nix), as noctalia's #RRGGBB.
+  x = builtins.mapAttrs (_: v: "#${v}") (import ./rgb-txt.nix);
+
   # Even ISO weeks top, odd weeks bottom: spreads the always-on bar's static
   # wear over two strips of the QD-OLED instead of one. config-set writes the
   # state-dir settings.toml override, which beats `position` below and survives
@@ -75,6 +78,7 @@ in
         # so the outline was enabled and invisible. 1px is the hairline that
         # separates the strip from the window now that no margin does.
         border_width = 1.0;
+        border = x.grey40;
 
         # 14 → 8 for the flush bar, then 12 with the spacing below: the
         # readouts are bare text now, and bare text needs air to read as
@@ -82,12 +86,23 @@ in
         padding = 12;
         widget_spacing = 10;
 
-        # Two-tone readouts: glyphs in tan, values in cream. The glyph says
-        # which instrument, the number is what you came to read.
-        icon_color = "on_surface_variant";
+        # A Window Maker dock of dockapps (wmcpuload, wmmon): grey labels and
+        # glyphs, values in the LCD's lightseagreen. The label says which
+        # instrument, the number is what you came to read.
+        icon_color = x.grey50;
+        color = x.lightseagreen;
 
         shadow = false;
         thickness = 32;
+
+        # Every widget in its own square, outlined box: the dockapp tiles.
+        # Black, outline only, so the boxes add a 1px line to the OLED and not
+        # a lit panel. Spacers opt out below.
+        capsule = true;
+        capsule_radius = 0.0;
+        capsule_fill = "surface";
+        capsule_border = x.grey40;
+        capsule_border_width = 1.0;
 
         # Lane entries are widget INSTANCE names; a bare name with no matching
         # [widget.<name>] table uses the name as its type, so these resolve to
@@ -100,16 +115,14 @@ in
 
       # Bare letters, no pills: ten filled capsules were the loudest thing on
       # the display and the only round shape left on a square desktop. In
-      # `minimal` the three colours below are the label colours. Focused is the
-      # ember (base09), the same orange as the focused window border, so "where
-      # am I" is one colour everywhere; stylix maps noctalia's primary to blue,
-      # hence the hex. Empty is drawn at 55% alpha by noctalia, so it needs a
-      # role bright enough to survive that — `outline` goes illegible.
+      # `minimal` the three colours below are the label colours: the focused
+      # one lit on the LCD, the rest grey. Empty is the same grey because
+      # noctalia already draws it at 55% alpha.
       widget.workspaces = {
         style = "minimal";
-        focused_color = config.lib.stylix.colors.withHashtag.base09;
-        occupied_color = "on_surface";
-        empty_color = "on_surface_variant";
+        focused_color = x.lightseagreen;
+        occupied_color = x.grey50;
+        empty_color = x.grey50;
         # Hover would recolour the letter to the theme's cyan `hover` role;
         # the translucent hover overlay is cue enough.
         change_color_on_hover = false;
@@ -119,23 +132,33 @@ in
       widget.gap = {
         type = "spacer";
         length = 8;
+        capsule = false;
       };
+
+      # The output of date(1): "Thu Dec 10 14:02:11 WET 2026". Plain strftime
+      # (no braces) on purpose: noctalia then formats with strftime, where %Z
+      # works; through std::format a local time has no zone and %Z throws.
+      widget.clock.format = "%a %b %e %H:%M:%S %Z %Y";
 
       # The three readouts that map to a built-in: v4 SystemMonitor → v5
       # `sysmon`, one instance per stat. v5 bakes percent-vs-value into the stat
       # name and dropped the per-widget monospace/compact toggles; poll
       # intervals are global under [system.monitor].
       #
-      # `visualization = "none"` + `show_value = true` is the bare numeric pill.
       # These were `display`/`show_label`, which noctalia renamed — and a
       # deprecated key is a WARNING, not an error, so all six were being parsed
-      # and discarded. The pills only looked right because "bare numeric" is
-      # also what the defaults produce.
+      # and discarded.
+      #
+      # Named in words, not Tabler glyphs, as xosview and gkrellm did: cpu is
+      # an xload trace, mem and temp bare numbers (the sysmon gauge is a 2px
+      # vertical sliver in a horizontal bar, unreadable).
       widget.cpu = {
         type = "sysmon";
         stat = "cpu_usage";
-        visualization = "none";
+        visualization = "graph";
         show_value = true;
+        show_glyph = false;
+        custom_label = "cpu";
       };
       # `ram_used`, not `ram_pct`: a percentage of an unstated total is
       # unreadable here, because the total isn't what's installed and "used"
@@ -148,12 +171,16 @@ in
         stat = "ram_used";
         visualization = "none";
         show_value = true;
+        show_glyph = false;
+        custom_label = "mem";
       };
       widget.temp = {
         type = "sysmon";
         stat = "cpu_temp";
         visualization = "none";
         show_value = true;
+        show_glyph = false;
+        custom_label = "temp";
       };
     };
 

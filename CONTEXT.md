@@ -158,7 +158,8 @@ modes fused into one complaint. The glossary keeps them apart.
   what is read continuously: terminals, editor buffers, and every application's
   own interface chrome. It must be unremarkable — character in a face read for
   eight hours is fatigue. The **display face** is what is only ever *glanced*
-  at: the bar's readouts and clock, notification titles, the lockscreen. Strings
+  at: the bar's readouts and clock, notification titles, the lockscreen, mango's
+  window title bars. Strings
   there are a handful of characters long and are never read as prose, so the
   display face is allowed to be conspicuous, and is the one place the desktop
   gets to have a voice.
@@ -195,6 +196,9 @@ modes fused into one complaint. The glossary keeps them apart.
   landing on every struct field, say. That is not a palette fault; it is a
   glance-register mapping applied to a read surface.
   _Avoid_: "dimmed theme", "muted variant" (both imply a second scheme).
+  _Exception_: the **chrome** — mango's frames and title bars, the bar, the
+  root — is not ember. It is a 2000 X desktop coloured by rgb.txt names
+  (`rices/ember/rgb-txt.nix`); what runs inside the frames stays ember.
 
 - **scratchpad** — a window kept running but parked out of view, summoned by a
   keybind as a floating overlay onto whatever workspace is focused and

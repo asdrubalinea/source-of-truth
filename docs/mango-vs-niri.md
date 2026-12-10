@@ -39,11 +39,14 @@ Identical unless the right column says otherwise.
 | Mod+Shift+E | quit | `quit` |
 | Volume / media keys | pamixer, playerctl | same |
 | Mod+G | even split | `mango-even-split` script — `scroller_stack` + `set_proportion` |
+| **Mod+Shift+W** | **nothing** | hide/show every window's title bar (`togglegroupbar`) |
 | **Mod+O** | audio-output switcher | **nothing** |
 | **Brightness keys** | backlight, or DDC/CI when clamshelled | **nothing** — use the Noctalia panel or `brightnessctl` |
 
 ## Behaves differently
 
+- **It looks like 2000.** Title bar on every window, no gaps, no shadows,
+  no animations. niri keeps the modern look; the palette and the bar are shared.
 - **Workspaces are tags.** Ten of them, always present, and a window can be on
   more than one. Nothing disappears when you empty it, and there is no dynamic
   workspace list to scroll past the end of.

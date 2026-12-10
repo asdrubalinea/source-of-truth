@@ -6,6 +6,20 @@
 }: let
   c = config.lib.stylix.colors.withHashtag;
 
+  # The X root as `xsetroot -solid darkslategrey` left it: no picture at all.
+  # The default ground (../noctalia.nix). Tiny, because noctalia fits it to each
+  # panel and paints the rest in fill_color, which is the same colour. A
+  # uniform field wears the OLED evenly; it is brighter than the hud ground
+  # (mean gray 0.27), hence outside the oled/ pool.
+  xsetroot = let
+    x = import ../rgb-txt.nix;
+  in
+    pkgs.runCommand "xsetroot-darkslategrey.png" {
+      nativeBuildInputs = [pkgs.imagemagick];
+    } ''
+      magick -size 64x64 xc:'#${x.darkslategrey}' -define png:color-type=2 "$out"
+    '';
+
   # The ground: a HUD bezel generated from the base16 scheme at build time,
   # because a downloaded image can't track the palette and a photograph is the
   # worst thing to leave on an OLED all day. Corner brackets, graduated edge
@@ -150,6 +164,7 @@ in
     # again after you switch away. Not a conflict with the recursive link above:
     # that links each file in ./oled individually, and this name is not one.
     home.file."Pictures/Wallpapers/oled/hud-ground.png".source = hudGround;
+    home.file."Pictures/Wallpapers/xsetroot-darkslategrey.png".source = xsetroot;
 
     home.file."Pictures/Wallpapers/boeing-747.jpg".source = ./boeing-747.jpg;
     home.file."Pictures/Wallpapers/wallhaven_yqmelx.jpg".source = ./wallhaven_yqmelx.jpg;
