@@ -1,0 +1,13 @@
+--- a/src/manage/client.c
++++ b/src/manage/client.c
+@@ -4509,6 +4509,10 @@
+ 		return false;
+ 	if (client_is_group_member(c))
+ 		return true;
++	/* A tiled window alone on its tag fills the screen: what it is needs no
++	 * saying, and the title bar's height goes back to the window. */
++	if (c->mon && !c->isfloating && c->mon->visible_clients == 1)
++		return false;
+ 	return config.always_show_group_bar;
+ }
+ 

@@ -276,9 +276,15 @@
       # ejected the slept QD-OLED from the layout for good — black panel until
       # the compositor died. Patch clears it only on a commit that enables the
       # head. See docs/mango-vs-niri.md.
+      # Ours, not a fix: a tiled window alone on its tag gets no title bar.
       (final: prev: {
         mango = prev.mango.overrideAttrs (old: {
-          patches = (old.patches or []) ++ [./packages/patches/mango-outputmgr-keeps-only-sleep.patch];
+          patches =
+            (old.patches or [])
+            ++ [
+              ./packages/patches/mango-outputmgr-keeps-only-sleep.patch
+              ./packages/patches/mango-solo-window-no-title-bar.patch
+            ];
         });
       })
       # ./build-vm fix: disko hands vmTools a targetless `aggregateModules`

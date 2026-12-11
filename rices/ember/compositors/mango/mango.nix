@@ -247,7 +247,9 @@ in {
         # bitmap sizes (12, 14, 16 … 32 device px), and 16px logical is 16, 24
         # and 32 device px at scale 1, 1.5 and 2 — every scale in use. (Was
         # Departure Mono 22px, on its 11px grid, for the same reason.)
-        # Super+Shift+W hides them all. No close button: mango draws it as a
+        # A tiled window alone on its tag has none (patched, see flake.nix):
+        # it fills the screen, so its 32px go back to it. Super+Shift+W hides
+        # them all. No close button: mango draws it as a
         # round macOS dot, and has no maximize button to pair it with.
         always_show_group_bar = 1;
         group_bar_height = 32;
