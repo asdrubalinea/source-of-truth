@@ -1,7 +1,8 @@
 {pkgs}: let
-  # Icons (the terminals carry Nerd Font symbols), a git column in long views,
-  # directories first. `exa` was eza's old compat name.
-  eza = "${pkgs.eza}/bin/eza --icons=auto --git --group-directories-first";
+  # Colour, a git column in long views, directories first; no icons, and the
+  # rest as OpenBSD's ls -F: a type suffix (/ * @ =), no quotes around names
+  # with spaces. `exa` was eza's old compat name.
+  eza = "${pkgs.eza}/bin/eza --classify --no-quotes --git --group-directories-first";
 in {
   # The one thing nh doesn't do in a single call: system + home in order.
   # nh resolves the flake from NH_FLAKE and homeConfigurations from
