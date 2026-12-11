@@ -15,7 +15,7 @@ moved to a 2000 X desktop in rgb.txt colours — see CONTEXT.md, *glance
 palette*, and `rices/ember/rgb-txt.nix`. The generated HUD ground and its
 `base09` reticle are gone; the ground is a solid darkslategrey root. OpenBSD
 lent the rest: Spleen on the console, getty's banner on the greeter, and a ksh
-prompt and an xconsole on mango's taskbar. What
+prompt on mango's taskbar. What
 follows about the bar, the borders, the ground and the reticle describes the
 look before that.
 

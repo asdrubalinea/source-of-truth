@@ -36,7 +36,10 @@
     spacing = 0;
 
     modules-left = ["custom/host" "custom/groove#a" "mango/workspaces" "custom/groove#b" "wlr/taskbar"];
-    modules-right = ["custom/xconsole" "cpu_graph" "load" "memory" "temperature" "battery" "wireplumber" "custom/groove#c" "clock" "custom/ctl"];
+    # Kept to what fits a 14" laptop at scale 2 (1440 logical px) with room
+    # for windows: load, memory, temperature and an xconsole were cut, and
+    # sitrep (Mod+I) has all of them.
+    modules-right = ["cpu_graph" "battery" "wireplumber" "custom/groove#c" "clock" "custom/ctl"];
 
     # The machine's name on the first button as a ksh prompt reads it
     # (PS1='\h\$ ', "orchid$"), and like a prompt it takes a command: it opens
@@ -50,7 +53,9 @@
     };
 
     # Q..P, as noctalia's patched pills read: the 40% board's number layer.
+    # Only the tags in use and the one on screen.
     "mango/workspaces" = {
+      hide-empty = true;
       format = "{icon}";
       format-icons = lib.listToAttrs (lib.imap1 (i: k: lib.nameValuePair (toString i) k)
         ["Q" "W" "E" "R" "T" "Y" "U" "I" "O" "P"]);
@@ -64,18 +69,6 @@
       on-click-middle = "close";
     };
 
-    # xconsole, which OpenBSD's login screen keeps in its corner: the last
-    # kernel message. journalctl follows the kernel log and each line it
-    # prints replaces the text; escaped, as a message can carry < or &.
-    "custom/xconsole" = {
-      exec = "${pkgs.systemd}/bin/journalctl -k -f -n 1 -o cat";
-      restart-interval = 10;
-      escape = true;
-      max-length = 48;
-      format = "${label "console"} {}";
-      tooltip = false;
-    };
-
     # xload, in a box.
     cpu_graph = {
       interval = 2;
@@ -83,41 +76,20 @@
       datapoints = 32;
       tooltip = false;
     };
-    load = {
-      interval = 5;
-      format = "${label "load"} {load1:.2f}";
-      tooltip = false;
-    };
-    memory = {
-      interval = 5;
-      format = "${label "mem"} {icon} {used:.1f}G";
-      format-icons = meter;
-      tooltip = false;
-    };
-    # k10temp's Tctl, what noctalia's cpu_temp showed. 00:18.3 is where every
-    # Zen part puts it, so this holds on both hosts without naming either.
-    temperature = {
-      hwmon-path-abs = "/sys/devices/pci0000:00/0000:00:18.3/hwmon";
-      input-filename = "temp1_input";
-      format = "${label "temp"} {temperatureC}°C";
-      tooltip = false;
-    };
     battery = {
-      format = "${label "bat"} {icon} {capacity}%";
-      format-icons = meter;
+      format = "${label "bat"} {capacity}%";
       tooltip = false;
     };
     wireplumber = {
-      format = "${label "vol"} {icon} {volume}%";
+      format = "${label "vol"} {icon}";
       format-icons = meter;
       format-muted = "${label "vol"} mute";
       on-click = "${pkgs.pavucontrol}/bin/pavucontrol";
       tooltip = false;
     };
-    # date(1), as on noctalia's bar.
+    # date(1)'s order without the seconds, zone and year.
     clock = {
-      interval = 1;
-      format = "{:%a %b %e %H:%M:%S %Z %Y}";
+      format = "{:%a %b %e %H:%M}";
       tooltip = false;
     };
     # Wifi, bluetooth, notifications and the rest live in noctalia's panel.
@@ -176,9 +148,6 @@
     #workspaces button {
       padding: 0 5px;
     }
-    #workspaces button.empty {
-      color: ${x.grey50};
-    }
     /* Pressed: the tag on screen and the focused window, in the focused
        title bar's colours. */
     #workspaces button.active, #taskbar button.active, button:active {
@@ -203,8 +172,7 @@
     }
 
     /* Readouts: an LCD behind a sunken bezel. */
-    #custom-xconsole, #cpu_graph, #load, #memory, #temperature, #battery,
-    #wireplumber, #clock {
+    #cpu_graph, #battery, #wireplumber, #clock {
       background-color: ${x.black};
       color: ${x.lcd};
       border: 2px solid;
