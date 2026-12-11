@@ -41,10 +41,13 @@
 
     shellAbbrs = {};
 
-    interactiveShellInit = ''
-      set fish_greeting # Disable greeting
-
-      # ${pkgs.blahaj}/bin/blahaj -s
+    # No greeting in every new terminal. A login shell (ssh in, a TTY) gets
+    # the first line of OpenBSD's motd instead, with NixOS in its place:
+    # `NixOS 26.05 (6.18.66) #orchid`.
+    functions.fish_greeting = ''
+      status is-login; or return
+      set -l v (string replace -rf '^VERSION_ID="?([^"]*)"?$' '$1' </etc/os-release)
+      printf 'NixOS %s (%s) #%s\n\n' $v (uname -r) (uname -n)
     '';
 
     plugins = [
