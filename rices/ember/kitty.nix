@@ -1,15 +1,25 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 lib.mkIf config.rices.ember.enable {
   programs.kitty = {
     enable = true;
+    # Spleen, OpenBSD's console face (the hosts' TTYs already use it), in the
+    # one terminal the compositors spawn; wezterm/alacritty/konsole keep the
+    # body face. Its OTF is traced from the 16x32 bitmap, so it is crisp only
+    # where the cell is 32 device pixels: 16pt at scale 1.5, which is why both
+    # hosts set stylix.fonts.sizes.terminal = 16. Glyphs it lacks (⇒, emoji,
+    # Nerd symbols) fall back through fontconfig to JuliaMono.
+    font = {
+      name = lib.mkForce "Spleen 16x32";
+      package = lib.mkForce pkgs.spleen;
+    };
     settings = {
-      # Fonts and colors both come from stylix's kitty target (see stylix.nix):
-      # it sets programs.kitty.font from stylix fonts and appends the base16
-      # color include to kitty.conf. This module only sets behaviour.
+      # Colors and the font size come from stylix's kitty target (see
+      # stylix.nix), which also appends the base16 color include to kitty.conf.
 
       # -1 disables the config-reload watcher entirely (both the inotify watch
       # AND SIGUSR1 reload). Colors are build-time static now — nothing pushes

@@ -84,8 +84,10 @@ in {
   };
 
   # Machine policy: a readable terminal size on THIS machine's panels — stylix's
-  # default 12 is too small here. Same seam as homes/tempest/default.nix (16).
-  stylix.fonts.sizes.terminal = 14;
+  # default 12 is too small here. 16, not the 14 it was: at scale 1.5 that is
+  # the 32-pixel cell kitty's Spleen 16x32 is crisp at (rices/ember/kitty.nix).
+  # Same seam as homes/tempest/default.nix (16).
+  stylix.fonts.sizes.terminal = 16;
 
   # Machine policy: where this machine is. Stated twice — Noctalia geocodes a
   # place name (rices/ember/noctalia.nix keeps it from geolocating by IP), and
