@@ -77,6 +77,14 @@
       ../../rices/ember/compositors/niri/system.nix
       ../../rices/ember/compositors/mango/system.nix
     ]
+    ++ lib.optionals (!virtual) [
+      # Secure Boot, so the bare-metal Windows on the second NVMe (which needs
+      # it on) and NixOS boot from one menu. Signs against /var/lib/sbctl, so a
+      # FRESH install must comment this out until `sbctl create-keys` has run,
+      # as on tempest. Steps: docs/orchid-install.md, "Secure Boot".
+      inputs.lanzaboote.nixosModules.lanzaboote
+      ../../modules/secure-boot.nix
+    ]
     ++ lib.optionals virtual [
       # --- QEMU clone only: guest sizing, home-manager as a NixOS module, and
       #     mkForce-off for the units that need credentials this VM has no

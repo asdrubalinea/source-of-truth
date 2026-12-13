@@ -74,19 +74,17 @@
       supportedFilesystems = ["vfat"];
     };
 
-    # UEFI, systemd-boot. No lanzaboote/Secure Boot here (tempest keeps a
-    # /var/lib/sbctl dataset for it, orchid doesn't) — adding it later means
-    # `sbctl create-keys`, a dataset for the keys, and modules/secure-boot.nix.
+    # UEFI. On the real host modules/secure-boot.nix (lanzaboote) force-disables
+    # this systemd-boot and installs a signed one; this block is what orchid-vm
+    # and a fresh install boot with.
+    #
+    # Memtest86+ is no longer a nixos option: lanzaboote has none. The entry
+    # systemd-boot left on the ESP (/boot/EFI/memtest86) still works, but only
+    # with Secure Boot off in the BIOS, since the binary is unsigned.
     loader = {
       systemd-boot = {
         enable = true;
         configurationLimit = 16;
-        # Memtest86+ as a boot-menu entry. The DIMMs run at EXPO 6000 and sat
-        # at 66 C when the box died log-lessly on 2026-10-07 (one ZFS checksum
-        # error eleven minutes earlier, with no disk error — corruption in the
-        # RAM path). Pick it from the menu at boot; it tests at whatever speed
-        # the BIOS has set, so it covers the EXPO profile as actually used.
-        memtest86.enable = true;
       };
       timeout = 5;
       efi = {

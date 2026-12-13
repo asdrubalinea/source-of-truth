@@ -3,10 +3,10 @@
 New tower: Ryzen 7 7800X3D, 64 GiB, discrete AMD GPU (amdgpu +
 LACT, `modules/hardware/gpu-amd.nix`), no dedicated NIC. A **clean install** —
 nothing is carried over from the old box. End state: **ZFS-on-LUKS** on a single NVMe, **tmpfs root + impermanence**,
-systemd-boot (no Secure Boot), nixpkgs LTS kernel, the ember rice
+lanzaboote (Secure Boot), nixpkgs LTS kernel, the ember rice
 (niri + mango behind tuigreet), as on tempest.
 
-Same shape as tempest, minus lanzaboote and ucodenix. The reasoning behind the
+Same shape as tempest, minus ucodenix. The reasoning behind the
 layout is [`adr/0001-zfs-on-luks-tempest.md`](adr/0001-zfs-on-luks-tempest.md);
 this file is just the procedure. Layout: [`../disks/orchid.nix`](../disks/orchid.nix).
 
@@ -103,9 +103,8 @@ sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 \
 sudo reboot
 ```
 
-PCR 7 covers Secure Boot state. This host does not enable Secure Boot, so
-nothing later changes that measurement — unlike tempest, where TPM enrolment has
-to come *after* lanzaboote.
+PCR 7 covers Secure Boot state and keys, so this enrolment stops working once
+Secure Boot is set up; redo it as the last step of "Secure Boot" below.
 
 > Remote unlock over SSH in the initrd (`boot.initrd.network.ssh`) is **not**
 > configured. It is the right answer if this box ever moves somewhere without a
@@ -150,14 +149,71 @@ Daily driving is `apply` (= `nh os switch && nh home switch -b backup`).
 
 ---
 
+## Secure Boot
+
+The bare-metal Windows on the second NVMe (BitLocker) wants Secure Boot on, and
+its boot manager sits on this ESP, so both boot from the one menu once NixOS
+is signed too. Order matters: the TPM enrolment comes last, because every step
+before it moves PCR 7.
+
+A fresh install boots unsigned first: comment out the lanzaboote lines in
+`hosts/orchid/default.nix` for Phase 2, then come here.
+
+1. **Keys.** With Secure Boot still off in the BIOS:
+
+   ```sh
+   sudo zfs create -o mountpoint=/var/lib/sbctl rpool/sbctl  # live box only; disko makes it on install
+   sudo $(which sbctl) create-keys
+   ```
+
+2. **Signed boot.** `apply` (or `nh os switch`): lanzaboote installs a signed
+   systemd-boot and one signed UKI per generation in `EFI/Linux`. Check with
+   `sudo $(which sbctl) verify` (the `EFI/Microsoft` and `EFI/memtest86`
+   files report unsigned by your keys; that is expected). Then drop the old
+   unsigned entries, which would otherwise stay in the menu pointing at deleted
+   kernels: `sudo sh -c 'rm /boot/loader/entries/nixos-*.conf'` (root expands the glob: /boot is root-only). Reboot once with
+   Secure Boot still off to see the menu come up.
+
+3. **BitLocker.** Changing the firmware keys moves Windows' PCR 7 too, so
+   Windows asks once for its recovery key. Have the key ready (it is in the
+   Microsoft account, aka.ms/myrecoverykey), or suspend BitLocker in Windows
+   first: `manage-bde -protectors -disable C: -RebootCount 3`.
+
+4. **Setup Mode.** BIOS → Boot → Secure Boot → Key Management → delete all
+   Secure Boot keys / clear PK (Secure Boot mode Custom). Save, boot NixOS.
+
+5. **Enrol, WITH Microsoft's keys.** The 9070 XT's option ROM and Windows'
+   boot manager are signed by Microsoft; without them the screen stays black at
+   POST and Windows refuses to start (the way back is a CMOS clear):
+
+   ```sh
+   sudo $(which sbctl) enroll-keys --microsoft
+   ```
+
+6. **Turn Secure Boot on** in the BIOS. Back in NixOS, `bootctl status` reads
+   `Secure Boot: enabled (user)`. Boot Windows once from the menu to check it.
+
+7. **TPM, last:**
+
+   ```sh
+   sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 \
+     /dev/disk/by-partlabel/disk-main-luks
+   ```
+
+   Reboot: the disk unlocks with no prompt.
+
+If NixOS won't boot with Secure Boot on, turn it off in the BIOS: the signed
+system boots fine without it, and the passphrase still unlocks the disk. The
+same goes for running memtest, whose binary is unsigned.
+
+---
+
 ## Known follow-ups
 
 - **No NIC config.** `networking.useDHCP` is left at its default, so whatever
   interface appears comes up on DHCP. The old `defaultGateway = 10.0.0.1` and
   the static `enp4s0f0` block are gone.
 - **No fonts** — add them with the rice when a WM comes back (`rices/estradiol` is still in the tree, imported by nothing).
-- **Secure Boot** is not set up. Adding it means `sbctl create-keys`, a dataset
-  for `/var/lib/sbctl`, and importing `modules/secure-boot.nix`.
 - **`/var/lib/ncps`** is its own dataset with a 560G quota behind ncps' 500G LRU
   budget; the LRU sweep now actually runs (nightly 03:00).
 - **`backup-vaultwarden.service` fails on the first boot** and keeps failing

@@ -167,6 +167,14 @@
             options."com.sun:auto-snapshot" = "true";
           };
 
+          # Secure Boot signing keys (lanzaboote pkiBundle,
+          # modules/secure-boot.nix), outside the snapshotted /persist.
+          # Live orchid: sudo zfs create -o mountpoint=/var/lib/sbctl rpool/sbctl
+          sbctl = {
+            type = "zfs_fs";
+            mountpoint = "/var/lib/sbctl";
+          };
+
           # Docker's data root. Its own dataset so the zfs graph driver can
           # clone one child per layer, and so image churn stays outside the
           # snapshotted /persist. Inherits com.sun:auto-snapshot=false —
