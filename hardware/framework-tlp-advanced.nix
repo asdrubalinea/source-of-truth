@@ -20,9 +20,9 @@
     CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
     CPU_SCALING_GOVERNOR_ON_AC = "powersave";
 
-    # The primary knob — EPP exists only in active mode (under `guided` these
-    # were silently inert). Soften battery to "balance_power" if `power`
-    # over-throttles interactive feel.
+    # The primary knob on AC — EPP exists only in active mode (under `guided`
+    # these were silently inert). On battery it is NOT the knob: with boost off
+    # `power` and `balance_power` measured identical. See CPU_BOOST_ON_BAT.
     #
     # AC is deliberately balance_performance, NOT performance: on Strix Point
     # `performance` made bursty light load slam cores to ~4.9 GHz and hold them,
@@ -31,6 +31,17 @@
     CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
     CPU_ENERGY_PERF_POLICY_ON_AC = "balance_performance";
 
+    # Boost off caps every core at the 2.0 GHz nominal frequency, and that is
+    # the efficiency optimum on battery. Measured 2026-12-12 on forced
+    # discharge, low-power profile, single-thread zstd, SoC power above its
+    # 3.0 W idle floor:
+    #   2.0 GHz  22 MB/s  +1.0 W        3.2 GHz  34 MB/s  +4.7 W
+    #   2.6 GHz  28 MB/s  +2.1 W        3.8 GHz  37 MB/s  +7.7 W
+    # (EPP=power never goes past ~3.8 GHz; balance_power reached 53 MB/s at
+    # +15.6 W.) If battery feels slow, the middle ground is boost on plus
+    # CPU_SCALING_MAX_FREQ_ON_BAT = 2600000: +27% speed for ~1 W per busy core.
+    # Idle is unaffected either way — 6.5 W with the panel at 42%, 4.8 W with
+    # it off, the same under the AC and the battery tuning.
     CPU_BOOST_ON_BAT = 0;
     CPU_BOOST_ON_AC = 1;
 
