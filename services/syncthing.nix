@@ -93,6 +93,40 @@ in {
             "(?d)/Variations"
           ];
         };
+
+        folders.obsidian = {
+          # The Obsidian vault (desktop/obsidian.nix), live between tempest and
+          # orchid. Unlike helium, Obsidian writes plain files and both hosts may
+          # have it open at once; a clash leaves a .sync-conflict copy, not a
+          # corrupt database.
+          label = "Obsidian vault";
+          path = "/home/irene/Vault.new";
+          devices = lib.attrNames peers;
+          # The vault's git repo has had no remote and no commit since 2024, so
+          # it is no backup: keep replaced and deleted notes in .stversions.
+          # That, .stfolder and .stignore are in the vault's .gitignore.
+          versioning = {
+            type = "simple";
+            params.keep = "5";
+          };
+          ignorePatterns = [
+            "// The vault is a git repo (tempest's). Two hosts committing to one"
+            "// synced .git corrupt it: git stays a per-host thing, and only the"
+            "// notes travel."
+            "(?d)/.git"
+            "(?d)/.obsidian/plugins/obsidian-git"
+            "// Home Manager links these into the vault on each host (/nix/store"
+            "// symlinks): keep in step with home.file in desktop/obsidian.nix."
+            "/.obsidian/snippets/stylix.css"
+            "/.obsidian/appearance.json"
+            "/.obsidian/app.json"
+            "/.obsidian/backlink.json"
+            "/.obsidian/hotkeys.json"
+            "/.obsidian/core-plugins.json"
+            "// Pane layout, per machine."
+            "/.obsidian/workspace.json"
+          ];
+        };
       };
     };
   };

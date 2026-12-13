@@ -74,6 +74,9 @@ in {
   # community-plugins.json (written on every plugin install/enable),
   # core-plugins-migration.json, graph.json (tuned by dragging sliders), and
   # plugins/*/data.json (per-plugin state).
+  #
+  # The vault also syncs between hosts (services/syncthing.nix), which ignores
+  # every file declared here: a new entry needs a matching ignore pattern there.
   home.file = {
     "${vault}/.obsidian/snippets/stylix.css".source = stylixSnippet;
 
