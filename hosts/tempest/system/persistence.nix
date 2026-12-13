@@ -10,6 +10,11 @@
 
     "/var/lib/bluetooth"
 
+    # upower's charge/rate history. On tmpfs it restarted empty at every boot,
+    # so there was never a record of what a night asleep or a day on battery
+    # had cost; it also feeds upower's time-remaining estimate.
+    "/var/lib/upower"
+
     # System-wide flatpak installs (services.flatpak / nix-flatpak). Without
     # this the repo + apps live on tmpfs root and are wiped every reboot, so
     # nix-flatpak re-adds the remote and re-downloads declared packages from
