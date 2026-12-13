@@ -73,6 +73,9 @@ in
         Description = "Keep the Picture-in-Picture window on the focused niri workspace";
         PartOf = ["graphical-session.target"];
         After = ["graphical-session.target"];
+        # Both compositors share graphical-session.target, so under mango this
+        # started, died on "NIRI_SOCKET is not set" five times and sat failed.
+        ConditionEnvironment = "NIRI_SOCKET";
       };
       Service = {
         ExecStart = "${pipFollow}";
