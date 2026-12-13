@@ -200,6 +200,19 @@ in {
     ./framework-tlp-advanced.nix
   ];
 
+  # ON TRIAL since 2026-12-11: panel self-refresh. nixos-hardware turns it off
+  # for every Framework 13 AMD (`amdgpu.dcdebugmask=0x10`, drm/amd#3647: the
+  # screen goes slow to update, or the desktop hangs), and with it goes the
+  # largest idle saving still on the table — a static screen otherwise keeps
+  # the whole display pipeline scanning out. Nobody has confirmed that bug
+  # fixed on this panel, so if the screen starts stuttering, lagging behind
+  # input or freezing, this is the first suspect: delete the line, or step
+  # down with `disablePsrSu = true` (plain PSR, no selective update) or
+  # `disableReplay = true`. A kernel parameter, so it takes a reboot; to get
+  # one boot with PSR off again, add `amdgpu.dcdebugmask=0x10` to the entry at
+  # the systemd-boot menu.
+  hardware.amdgpu.dcDebugMask.disablePsr = false;
+
   # Install Framework-specific tools for hardware monitoring
   environment.systemPackages = with pkgs; [
     fw-ectool
