@@ -20,8 +20,14 @@
     # storageDriver is pinned rather than auto-detected because the NixOS module
     # only puts the zfs CLI on dockerd's PATH when it is set explicitly —
     # without it dockerd falls through to vfs, which full-copies every layer.
+    #
+    # Not started at boot: docker.socket starts the daemon on the first
+    # `docker` call, so dockerd and containerd don't idle on battery through
+    # the sessions that never touch them. A `restart: always` container
+    # therefore comes up with that first call, not with the machine.
     docker = {
       enable = true;
+      enableOnBoot = false;
       storageDriver = "zfs";
     };
 
