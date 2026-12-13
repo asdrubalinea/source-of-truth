@@ -5,11 +5,6 @@
     # exclusive — so state the winner here, where the TLP settings live.
     tlp.enable = lib.mkForce true;
     power-profiles-daemon.enable = lib.mkForce false;
-
-    # Also set, identically, in hardware/framework.nix — unintentional
-    # duplication; one of the two should own them.
-    thermald.enable = true;
-    fstrim.enable = true;
   };
 
   powerManagement.powertop.enable = false;

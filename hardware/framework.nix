@@ -286,8 +286,9 @@ in {
       HandlePowerKey = "suspend";
     };
 
-    # Enable thermal management to prevent overheating
-    thermald.enable = true;
+    # No thermald: it is Intel-only and exited at every boot here with
+    # "Unsupported cpu model or platform". The EC and the platform profile do
+    # the thermal work on this machine.
 
     # Enable TRIM for SSD health
     fstrim.enable = true;
