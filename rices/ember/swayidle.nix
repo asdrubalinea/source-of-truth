@@ -9,9 +9,20 @@
 
   drift = pkgs.callPackage ../../packages/drift.nix {src = inputs.drift;};
 
+  # Set while the panels are asleep in the screensaver's place (see driftStart).
+  panelsSleptFlag = "$XDG_RUNTIME_DIR/ember-panels-slept-early";
+
   # A fresh kitty process per start: `--class` gives the open-fullscreen rule
   # its app-id, and $! is the PID that owns the window.
+  #
+  # On battery there is no screensaver: it is minutes of animation on a lit
+  # panel nobody is watching, ahead of panels that go dark anyway. Sleep them
+  # now instead, and leave the flag so driftStop knows to wake them.
   driftStart = pkgs.writeShellScript "drift-screensaver-start" ''
+    if ${onBattery}; then
+      : > "${panelsSleptFlag}"
+      exec ${monitorPower} off
+    fi
     ${pkgs.kitty}/bin/kitty --class drift-screensaver ${drift}/bin/drift --scene waveform &
     echo $! > "$XDG_RUNTIME_DIR/drift-screensaver.pid"
   '';
@@ -25,6 +36,10 @@
     if [ -f "$pidfile" ]; then
       kill "$(< "$pidfile")" 2>/dev/null || true
       ${pkgs.coreutils}/bin/rm -f "$pidfile"
+    fi
+    if [ -f "${panelsSleptFlag}" ]; then
+      ${pkgs.coreutils}/bin/rm -f "${panelsSleptFlag}"
+      ${monitorPower} on
     fi
   '';
 
@@ -143,20 +158,25 @@
     fi
   '';
 
-  # Suspend on battery only: on AC the machine stays awake (bots, backups) with
-  # just the screens off. Reads sysfs directly. `BAT*`, not `*` — peripheral
-  # batteries live in the same directory and a mouse at Full would veto every
-  # suspend. `$(< …)`, not `cat`, per the store-path rule above; the bare `cat`
+  # Exits 0 only on battery. Reads sysfs directly. `BAT*`, not `*` — peripheral
+  # batteries live in the same directory and a mouse at Full would read as AC
+  # forever. `$(< …)`, not `cat`, per the store-path rule above; the bare `cat`
   # this used to call meant idle suspend never once fired. No battery at all
   # counts as AC, or a desktop would suspend on every idle.
-  suspendOrOnBattery = pkgs.writeShellScript "ember-suspend-or-not" ''
-    on_battery=0
+  onBattery = pkgs.writeShellScript "ember-on-battery" ''
+    found=1
     for s in /sys/class/power_supply/BAT*/status; do
       [ -r "$s" ] || continue
-      [ "$(< "$s")" != "Discharging" ] && exit 0
-      on_battery=1
+      [ "$(< "$s")" = "Discharging" ] || exit 1
+      found=0
     done
-    [ "$on_battery" = 1 ] || exit 0
+    exit "$found"
+  '';
+
+  # Suspend on battery only: on AC the machine stays awake (bots, backups) with
+  # just the screens off.
+  suspendOrOnBattery = pkgs.writeShellScript "ember-suspend-or-not" ''
+    ${onBattery} || exit 0
     exec ${pkgs.systemd}/bin/systemctl suspend
   '';
 
