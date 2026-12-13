@@ -94,5 +94,24 @@ in {
         persistentTimer = true;
       })
       cfg.jobs;
+
+    # The persistent timer fires the instant a laptop resumes, before Wi-Fi and
+    # DNS are back, and the run died on "Could not resolve hostname" with
+    # nothing to retry it — so a machine asleep at midnight missed that day's
+    # backup entirely. Retry every 5 min, six starts at most. `direct` keeps
+    # OnFailure (the desktop notification) for the final failure only.
+    systemd.services = mapAttrs' (jobName: _:
+      nameValuePair "borgbackup-job-${jobName}" {
+        unitConfig = {
+          StartLimitIntervalSec = "1h";
+          StartLimitBurst = 6;
+        };
+        serviceConfig = {
+          Restart = "on-failure";
+          RestartSec = "5min";
+          RestartMode = "direct";
+        };
+      })
+    cfg.jobs;
   };
 }
