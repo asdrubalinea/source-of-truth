@@ -320,6 +320,17 @@ in {
     #   PIXA3854  = internal I2C-HID touchpad
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="046d", ATTR{idProduct}=="c547", ATTR{power/wakeup}="disabled"
     ACTION=="add", SUBSYSTEM=="i2c", KERNEL=="i2c-PIXA3854:00", ATTR{power/wakeup}="disabled"
+
+    # The ACPI battery is a wake source too, and the same loop. At or below its
+    # alarm level (10%) the kernel turns every EC battery report — one a minute
+    # while discharging — into a full resume, so userspace can hibernate.
+    # Nothing here can (no S4), so logind just re-suspends 30s later. On
+    # 2026-11-21 the box slept 79h straight at ~0.5 W, crossed 10%, then burned
+    # its last hour on 65 wake/suspend cycles and died; asleep, that 10% is
+    # another ~11h of standby. Awake, upower still powers off at 2%.
+    # `bind` because `battery` is a module and only its probe makes the device
+    # wakeup-capable; `platform` for kernels where it is a platform driver.
+    ACTION=="add|bind", SUBSYSTEM=="acpi|platform", KERNEL=="PNP0C0A:00", ATTR{power/wakeup}="disabled"
   '';
 
   # TLP is configured in ./framework-tlp-advanced.nix; keep PPD off to avoid overlap
