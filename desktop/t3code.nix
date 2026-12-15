@@ -3,8 +3,8 @@
 # which it finds on PATH. Orchid adds a server on top: homes/orchid/t3code.nix.
 #
 # Everything below the package applies to every T3 home on this machine: ~/.t3
-# (the desktop app's own on tempest, the lingering server on orchid) and
-# ~/.t3-desktop (orchid's app).
+# (the desktop app's own on tempest), and on orchid ~/.t3-desktop (the
+# lingering server) and ~/.t3-app (the app); see homes/orchid/t3code.nix.
 #
 # T3 rewrites these files from its own UI and refuses a symlinked theme, so
 # nothing links into the store: activation copies the theme and merges the
@@ -193,13 +193,13 @@ in {
     # Keybindings: drop every rule for a managed command, then add ours.
     rebind='($a | map(.command)) as $cs | map(select(.command as $c | $cs | index($c) | not)) + $a'
 
-    for t3home in "$HOME/.t3" "$HOME/.t3-desktop"; do
+    for t3home in "$HOME/.t3" "$HOME/.t3-desktop" "$HOME/.t3-app"; do
       ud=$t3home/userdata
       [ -d "$ud" ] || continue
       ${installThemes}
       run t3edit "$ud/settings.json" "$merge" ${arg server.defaults} ${arg server.managed}
       # Only where a desktop app already keeps its client settings, which
-      # leaves orchid's server-only ~/.t3 without one.
+      # leaves a home only a server ever used without one.
       if [ -e "$ud/client-settings.json" ]; then
         run t3edit "$ud/client-settings.json" "$merge" ${arg client.defaults} ${arg client.managed}
       fi
