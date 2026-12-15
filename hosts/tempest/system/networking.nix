@@ -1,4 +1,9 @@
-{lib, ...}: let
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
   # Local development stack: every name below is served by the reverse proxy
   # running on this machine, so the `*.dscovr.test` domain works offline.
   devDomain = "dscovr.test";
@@ -59,6 +64,60 @@ in {
     hostId = "856ff057";
 
     networkmanager.enable = true;
+
+    # The network's own DNS as a second resolver, only behind a captive portal.
+    # modules/dns.nix routes every lookup to Cloudflare over strict DoT, which
+    # a portal blocks, and the portal's own hostname often exists only on its
+    # DNS. resolved has no "fallback" between resolvers: a link either gets
+    # every lookup (`~.`) or none, so the link gets `~.` only while
+    # NetworkManager reports a portal, and loses it once the check passes.
+    #
+    # Three parts:
+    # - the link's DNS speaks plaintext. It inherited strict DoT, which no DHCP
+    #   server answers, so it never resolved anything, DHCP search domains
+    #   included. The global Cloudflare servers stay strict.
+    # - a connectivity check, off by default in nixpkgs. NetworkManager
+    #   resolves it through the link's DNS, so it sees the portal's redirect.
+    #   Cloudflare's endpoint, since they already see the DNS.
+    # - the dispatcher script below. It runs on dns-change too, because
+    #   NetworkManager rewrites the link's domains on every DNS update (a late
+    #   IPv6 RA, a DHCP renew) and would drop the `~.` mid-portal.
+    #
+    # After logging in, both resolvers answer in parallel until the next check
+    # (at most `interval`, 300 s by default) notices and drops the `~.`.
+    networkmanager.connectionConfig."connection.dns-over-tls" = 0;
+    networkmanager.settings.connectivity = {
+      uri = "http://cp.cloudflare.com/generate_204";
+      response = ""; # empty: expect a 204 or an empty body
+    };
+    networkmanager.dispatcherScripts = [
+      {
+        source = pkgs.writeShellScript "captive-dns" ''
+          PATH=${lib.makeBinPath [pkgs.networkmanager config.systemd.package]}
+          case "$2" in
+            connectivity-change | dns-change) ;;
+            *) exit 0 ;;
+          esac
+          state=$(nmcli networking connectivity)
+          nmcli -t -f DEVICE,TYPE,STATE device | while IFS=: read -r dev type link; do
+            case "$type:$link" in
+              wifi:connected | ethernet:connected) ;;
+              *) continue ;;
+            esac
+            # "Link 3 (wlp192s0): lan ~." -> the link's domains without `~.`,
+            # which goes back on only while the portal is up.
+            doms=$(resolvectl domain "$dev")
+            set --
+            for d in ''${doms#*:}; do
+              [ "$d" = "~." ] || set -- "$@" "$d"
+            done
+            [ "$state" != portal ] || set -- "$@" "~."
+            [ $# -gt 0 ] || set -- "" # resolvectl needs "" to clear the list
+            resolvectl domain "$dev" "$@"
+          done
+        '';
+      }
+    ];
 
     # The home router (MOVISTAR-WIFI6-9030) advertises an IPv6 default route
     # but no prefix, so v6 left with tailscale's fd7a:: source and was dropped:

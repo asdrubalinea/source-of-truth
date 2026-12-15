@@ -7,8 +7,10 @@
 # NetworkManager at resolved itself.
 #
 # DNSOverTLS is strict: a network that blocks 853 gets no DNS rather than a
-# silent plaintext downgrade. For a captive portal, hand the link its own DNS
-# back until it's through, then revert:
+# silent plaintext downgrade. The exception is a captive portal: on tempest a
+# NetworkManager dispatcher script (hosts/tempest/system/networking.nix) hands
+# the link its own DNS back while the portal is up. The same by hand, for
+# orchid or a portal NetworkManager fails to detect:
 #   resolvectl dnsovertls wlan0 no && resolvectl domain wlan0 '~.'
 #   resolvectl revert wlan0
 {
