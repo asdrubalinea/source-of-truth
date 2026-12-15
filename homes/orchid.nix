@@ -137,9 +137,10 @@ in {
     # Plasma (hosts/orchid/system/plasma.nix) reaches graphical-session.target
     # too: keep ember's bar, idle/lock chain and wlroots-only clients out of it.
     # (The HM modules of the last three already set WAYLAND_DISPLAY; kept.)
-    (lib.genAttrs ["noctalia" "niri-pip-follow"] (_: {
-      Unit.ConditionEnvironment = "!XDG_CURRENT_DESKTOP=KDE";
-    }))
+    {noctalia.Unit.ConditionEnvironment = "!XDG_CURRENT_DESKTOP=KDE";}
+    # pip-follow's own module already requires NIRI_SOCKET, and two definitions
+    # of this option conflict instead of merging, so this one carries both.
+    {niri-pip-follow.Unit.ConditionEnvironment = lib.mkForce ["NIRI_SOCKET" "!XDG_CURRENT_DESKTOP=KDE"];}
     (lib.genAttrs ["swayidle" "kanshi" "wlsunset"] (_: {
       Unit.ConditionEnvironment = lib.mkForce ["WAYLAND_DISPLAY" "!XDG_CURRENT_DESKTOP=KDE"];
     }))
