@@ -30,6 +30,10 @@ in {
   # those writes fail at activation.
   programs.dconf.enable = true;
 
+  # A short press on the case button powered orchid off on 2026-12-15 by
+  # accident. Holding it down still forces the hardware off.
+  services.logind.settings.Login.HandlePowerKey = "ignore";
+
   services.greetd = {
     enable = true;
     settings.default_session = {
