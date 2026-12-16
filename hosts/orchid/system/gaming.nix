@@ -49,7 +49,10 @@
         steamArgs = ["-tenfoot" "-pipewire-dmabuf" "-steamos3"];
       };
 
-      # remotePlay.openFirewall = true;
+      # Remote Play host for tempest (UDP 27031-27036, TCP 27036-27037). For
+      # the Pyrowave codec turn on Settings -> Interface -> SteamRT3 client on
+      # both ends, then pick it in tempest's Remote Play advanced client options.
+      remotePlay.openFirewall = true;
       # dedicatedServer.openFirewall = true;
       # localNetworkGameTransfers.openFirewall = true;
     };

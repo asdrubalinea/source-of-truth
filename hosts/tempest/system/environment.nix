@@ -32,6 +32,13 @@
   programs = {
     mtr.enable = true;
 
+    # Only a Remote Play client of orchid (see orchid's gaming.nix); the open
+    # ports are for LAN discovery. Pyrowave wants wired gigabit, not wifi.
+    steam = {
+      enable = true;
+      remotePlay.openFirewall = true;
+    };
+
     # Wireshark has to be system-level: the module creates the `wireshark`
     # group and installs a setcap'd dumpcap wrapper, so members capture without
     # sudo (irene is in that group — see users/irene.nix). Installing the
