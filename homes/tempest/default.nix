@@ -87,6 +87,15 @@ in {
   # deliberately leaves this unset rather than branching on hostname.
   stylix.fonts.sizes.terminal = 16;
 
+  # Machine policy too: kitty in the body face here, not the rice's Spleen. The
+  # laptop panel runs at 1.75 (./monitors.nix), where Spleen's traced bitmap
+  # sits off its 32px grid and goes soft; a vector face has no grid to miss.
+  # 49 because the rice sets these with mkForce (50) to beat stylix.
+  programs.kitty.font = {
+    name = lib.mkOverride 49 config.stylix.fonts.monospace.name;
+    package = lib.mkOverride 49 config.stylix.fonts.monospace.package;
+  };
+
   # Machine policy: where this machine is. Stated once, consumed twice —
   # wlsunset below needs a lat/long, Noctalia geocodes a place name. The rice
   # owns only the invariant that Noctalia must not re-locate itself by IP.

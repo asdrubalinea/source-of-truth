@@ -178,13 +178,14 @@ in {
               status = "enable";
               mode = "2880x1920@120.000";
               position = "0,0";
-              scale = 2.0; # Niri only accepts integer scaling on this panel
+              scale = 1.75; # as in `mobile`, which says why
             }
 
             {
+              # 1645 = eDP-1's logical width at 1.75 (2880 / 1.75, truncated).
               criteria = "LG Electronics LG FHD 0x0004BE08";
               mode = "1920x1080@100.000";
-              position = "1440,0";
+              position = "1645,0";
               scale = 1.0;
             }
           ];
@@ -201,18 +202,18 @@ in {
               status = "enable";
               mode = "2880x1920@120.000";
               position = "0,0";
-              # scale = 2.0; # Niri only accepts integer scaling on this panel
+              scale = 1.75; # as in `mobile`, which says why
             }
 
             {
-              # 1440 = eDP-1's logical width, so the portable sits flush to
+              # 1645 = eDP-1's logical width, so the portable sits flush to
               # the right of the laptop. @144 is untested in this topology but
               # the portable is the only external here, so it has a link to
               # itself. If this profile aborts on "doesn't support mode", drop
               # the refresh.
               criteria = "BOE Display Unknown";
               mode = "2560x1440@144.000";
-              position = "1440,0";
+              position = "1645,0";
               scale = 1.0;
             }
           ];
@@ -229,7 +230,13 @@ in {
               status = "enable";
               mode = "2880x1920@120.000";
               position = "0,0";
-              scale = 2.0;
+              # 1.75, between the two that were tried: at 2 the 16pt terminal
+              # is a 43px cell, 104 columns across the whole panel, which reads
+              # as a low-resolution screen; at 1.5 everything is too small to
+              # read at 256 ppi. Terminus 16px still lands on a bitmap size
+              # (28 device px); kitty's Spleen does not (37px cell, not 32), as
+              # on the scale-1 externals.
+              scale = 1.75;
             }
           ];
         };
