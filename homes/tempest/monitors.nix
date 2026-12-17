@@ -247,7 +247,8 @@ in {
           name = "samsung-office";
           outputs = [
             {
-              criteria = "Samsung Electric Company S34CG50 HNTX500018";
+              # Serial globbed: the office has several of these (…018, …016).
+              criteria = "Samsung Electric Company S34CG50 *";
               mode = "3440x1440@100.000";
               position = "0,0";
               scale = 1.0;
