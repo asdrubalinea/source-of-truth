@@ -10,7 +10,25 @@
     libimobiledevice
     ideviceinstaller
     zsign
+    # `game-perf %command%` in a Steam game's launch options: the firmware's
+    # performance power ceiling while the game runs, then back to what TLP had
+    # set (balanced on AC, see hardware/framework-tlp-advanced.nix). An iGPU
+    # game is the sustained load that ceiling is for; EPP is left alone, since
+    # a hotter CPU only takes watts from the GPU. Not restored if Steam kills
+    # the game with Stop; TLP sets it again on the next AC/battery change.
+    (writeShellScriptBin "game-perf" ''
+      f=$(echo /sys/class/platform-profile/*/profile)
+      old=$(cat $f)
+      echo performance > $f
+      "$@"
+      echo "$old" > $f
+    '')
   ];
+
+  # Lets game-perf write the platform profile without root.
+  services.udev.extraRules = ''
+    SUBSYSTEM=="platform-profile", RUN+="${pkgs.coreutils}/bin/chgrp wheel %S%p/profile", RUN+="${pkgs.coreutils}/bin/chmod g+w %S%p/profile"
+  '';
 
   # usbmuxd is the daemon libimobiledevice talks to the iPhone through.
   services.usbmuxd.enable = true;
@@ -32,8 +50,9 @@
   programs = {
     mtr.enable = true;
 
-    # Only a Remote Play client of orchid (see orchid's gaming.nix); the open
-    # ports are for LAN discovery. Pyrowave wants wired gigabit, not wifi.
+    # A Remote Play client of orchid (see orchid's gaming.nix); the open ports
+    # are for LAN discovery. Pyrowave wants wired gigabit, not wifi. Games that
+    # run here on the 860M take `game-perf %command%` (above).
     steam = {
       enable = true;
       remotePlay.openFirewall = true;
