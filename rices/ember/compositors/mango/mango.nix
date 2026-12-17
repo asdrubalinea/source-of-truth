@@ -242,10 +242,13 @@ in {
         # place all day (ADR 0009). Unfocused is grey27 with buttonface text,
         # the inactive title of the period.
         #
-        # Terminus, the display face (../../fonts.nix), at 16px: the TTF is
+        # Terminus, the display face (../../fonts.nix), at 12pt: the TTF is
         # traced from the bitmaps, so it lands on whole pixels only at the
-        # bitmap sizes (12, 14, 16 … 32 device px), and 16px logical is 16, 24
-        # and 32 device px at scale 1, 1.5 and 2 — every scale in use. (Was
+        # bitmap sizes (12, 14, 16 … 32 device px), and 12pt is 16, 24 and 32
+        # device px at scale 1, 1.5 and 2 — every scale in use. It has to be
+        # points: mango scales text by raising pango's resolution to 96 × the
+        # output scale, which pango applies to point sizes only, so "16px"
+        # stayed 16 device px, half size on tempest's scale-2 panel. (Was
         # Departure Mono 22px, on its 11px grid, for the same reason.)
         # A tiled window alone on its tag has none (patched, see flake.nix):
         # it fills the screen, so its 32px go back to it. Super+Shift+W hides
@@ -253,7 +256,7 @@ in {
         # round macOS dot, and has no maximize button to pair it with.
         always_show_group_bar = 1;
         group_bar_height = 32;
-        group_bar_decorate_font_desc = "Terminus (TTF) Bold 16px";
+        group_bar_decorate_font_desc = "Terminus (TTF) Bold 12";
         group_bar_decorate_fg_color = colour "ff" x.buttonface;
         group_bar_decorate_bg_color = colour "ff" x.grey27;
         group_bar_decorate_focus_fg_color = colour "ff" x.white;
