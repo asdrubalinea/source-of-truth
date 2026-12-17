@@ -5,6 +5,13 @@
   ...
 }:
 lib.mkIf config.rices.ember.enable {
+  # Without this kitty never saw Spleen and fell back to JuliaMono in silence:
+  # the system fontconfig caches ~/.nix-profile/share/fonts by directory mtime,
+  # which in the store is always 1, so the `misc/` that font.package added was
+  # never scanned. This points fontconfig at the generation's own store path,
+  # with a cache built alongside it.
+  fonts.fontconfig.enable = true;
+
   programs.kitty = {
     enable = true;
     # Spleen, OpenBSD's console face (the hosts' TTYs already use it), in the
