@@ -1,0 +1,27 @@
+--- a/src/manage/client.c
++++ b/src/manage/client.c
+@@ -1028,6 +1028,15 @@
+ 	if (!m)
+ 		return geom;
+ 
++	/* The title bar is drawn above geom: place the two as one box, or a
++	 * centred window sits half a bar high. Not client_wants_group_bar():
++	 * that is false for a lone tiled window, whose float_geom this also sets. */
++	int32_t bar = c && (client_is_group_member(c) || config.always_show_group_bar)
++					  ? (int32_t)config.group_bar_height
++					  : 0;
++	geom.y -= bar;
++	geom.height += bar;
++
+ 	uint32_t cbw = c && check_hit_no_border(c) ? c->bw : 0;
+ 
+ 	if ((!c || !c->no_force_center) && m) {
+@@ -1068,6 +1077,8 @@
+ 		}
+ 	}
+ 
++	tempbox.y += bar;
++	tempbox.height -= bar;
+ 	return tempbox;
+ }
+ 

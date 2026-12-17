@@ -277,6 +277,9 @@
       # the compositor died. Patch clears it only on a commit that enables the
       # head. See docs/mango-vs-niri.md.
       # Ours, not a fix: a tiled window alone on its tag gets no title bar.
+      # Ours too: a centred floating window (the scratchpads, Super+Shift+Space)
+      # is centred together with its title bar, which mango draws above the
+      # geometry it centres, leaving the pair half a bar high.
       (final: prev: {
         mango = prev.mango.overrideAttrs (old: {
           patches =
@@ -284,6 +287,7 @@
             ++ [
               ./packages/patches/mango-outputmgr-keeps-only-sleep.patch
               ./packages/patches/mango-solo-window-no-title-bar.patch
+              ./packages/patches/mango-centre-with-title-bar.patch
             ];
         });
       })
