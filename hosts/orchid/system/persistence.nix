@@ -42,4 +42,16 @@
     # On a tmpfs root they would vanish with the next boot otherwise.
     "/var/lib/systemd/pstore"
   ];
+
+  # ~/Pictures is the photo archive on its own dataset (rpool/data, in
+  # disks/orchid.nix), so screenshots and saves from the desktop land where
+  # syncthing (services/syncthing.nix) and Immich read. A bind and not the
+  # dataset's own mountpoint: Immich runs as its own user and cannot get
+  # through /home/irene (0700). The old ~/Pictures directory stays underneath,
+  # hidden; its files were merged into /persist/Data/Pictures on 2026-12-18.
+  fileSystems."/home/irene/Pictures" = {
+    device = "/persist/Data/Pictures";
+    fsType = "none";
+    options = ["bind" "x-systemd.requires-mounts-for=/persist/Data"];
+  };
 }
