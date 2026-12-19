@@ -258,6 +258,18 @@
             };
           };
 
+          # Photo archive, captioned in place by /persist/photo-catalog (XMP
+          # sidecars beside each file). Its own dataset so its snapshot and
+          # backup policy is separate from rpool/persist's churny state; large
+          # already-compressed files, so 1M records.
+          # Live orchid (done 2026-12-18):
+          #   sudo zfs create -o mountpoint=/persist/Data -o recordsize=1M rpool/data
+          data = {
+            type = "zfs_fs";
+            mountpoint = "/persist/Data";
+            options.recordsize = "1M";
+          };
+
           # Games (and the ~/share game dump): hundreds of re-downloadable GB
           # churned by updates, so out of /persist/home's snapshots, where an
           # uninstalled game stayed for six months. Mounted at their old home
