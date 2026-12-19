@@ -127,6 +127,48 @@ in {
             "/.obsidian/workspace.json"
           ];
         };
+
+        folders.documents = {
+          label = "Documents";
+          path = "/home/irene/Documents";
+          devices = lib.attrNames peers;
+          versioning = {
+            type = "simple";
+            params.keep = "5";
+          };
+        };
+
+        folders.pictures = {
+          label = "Pictures";
+          # On orchid the photos live on their own dataset (rpool/data), where
+          # Immich (its own user, no way into /home/irene) can read them and the
+          # weekly captioning job (/persist/photo-catalog) adds .xmp sidecars,
+          # which travel back to tempest like any other file. orchid's
+          # ~/Pictures is a bind mount of the same directory
+          # (hosts/orchid/system/persistence.nix).
+          path =
+            if hostname == "orchid"
+            then "/persist/Data/Pictures"
+            else "/home/irene/Pictures";
+          devices = lib.attrNames peers;
+          versioning = {
+            type = "simple";
+            params.keep = "5";
+          };
+          ignorePatterns = [
+            "// Home Manager links these on each host (/nix/store symlinks): keep"
+            "// in step with home.file in rices/ember/wallpaper/default.nix. The"
+            "// trailing * also covers orchid's .xmp captions of them and the"
+            "// .backup copies `nh home switch -b backup` leaves beside them."
+            "/Wallpapers/oled"
+            "/Wallpapers/xsetroot-darkslategrey.png*"
+            "/Wallpapers/boeing-747.jpg*"
+            "/Wallpapers/wallhaven_yqmelx.jpg*"
+            "/Wallpapers/vintage-car-gta-6-3840x2160-26771.jpg*"
+            "/Wallpapers/Jason_Lucia_Lock_And_Load_landscape.jpg*"
+            "/Wallpapers/Vice_City_Postcard_landscape.jpg*"
+          ];
+        };
       };
     };
   };
