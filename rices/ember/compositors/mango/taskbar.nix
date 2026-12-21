@@ -64,6 +64,10 @@
 
     "wlr/taskbar" = {
       format = "{title:.24}";
+      # Ellipsize instead of overflowing: without it a title's minimum width
+      # is its full width, so a crowded taskbar ran under the readouts on the
+      # right. With it GTK shrinks the longest titles first when space runs out.
+      truncate = true;
       tooltip = false;
       on-click = "activate";
       on-click-middle = "close";
