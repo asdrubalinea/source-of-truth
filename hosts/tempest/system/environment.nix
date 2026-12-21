@@ -53,6 +53,12 @@
     # A Remote Play client of orchid (see orchid's gaming.nix); the open ports
     # are for LAN discovery. Pyrowave wants wired gigabit, not wifi. Games that
     # run here on the 860M take `game-perf %command%` (above).
+    #
+    # Under mango's Xwayland a game sees the panel's logical size (1646x1097 at
+    # scale 1.75), not 2880x1920. `gamescope -f -w 1920 -h 1280 -- %command%`
+    # gives it a display of whatever size is asked for, and hands that buffer
+    # to the compositor to scale to the panel in one step.
+    gamescope.enable = true;
     steam = {
       enable = true;
       remotePlay.openFirewall = true;
