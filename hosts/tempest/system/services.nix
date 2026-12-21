@@ -68,6 +68,9 @@
     tailscale = {
       enable = true;
       useRoutingFeatures = "client";
+      # Lets irene run `tailscale serve` unprivileged: T3 Code's desktop app
+      # publishes its local server to the tailnet (the iPhone) that way.
+      extraSetFlags = ["--operator=irene"];
     };
 
     flatpak = {
