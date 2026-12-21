@@ -154,15 +154,44 @@ in {
       ipv4.method = "auto";
       ipv6.method = "auto";
     };
+    # The other direction: share the ethernet uplink as a wifi hotspot,
+    # `nmcli con up hotspot`. WPA2 with the PSK kept out of this public repo
+    # (a hashed PSK is the key itself) in /persist/secrets/hotspot.env, root
+    # 0600, as HOTSPOT_PSK='...'. Pinned to 2.4 GHz ch 6 so every phone sees
+    # it. autoconnect off: it takes the wifi card away from client mode.
+    networkmanager.ensureProfiles.environmentFiles = ["/persist/secrets/hotspot.env"];
+    networkmanager.ensureProfiles.profiles.hotspot = {
+      connection = {
+        id = "hotspot";
+        type = "wifi";
+        interface-name = "wlp192s0";
+        autoconnect = false;
+      };
+      wifi = {
+        mode = "ap";
+        ssid = "Bluey";
+        band = "bg";
+        channel = 6;
+      };
+      wifi-security = {
+        key-mgmt = "wpa-psk";
+        proto = "rsn";
+        pairwise = "ccmp";
+        group = "ccmp";
+        psk = "$HOTSPOT_PSK";
+      };
+      ipv4.method = "shared";
+      ipv6.method = "ignore";
+    };
 
     firewall.allowedTCPPorts = [];
     firewall.allowedUDPPorts = [];
-    # The shared profile's dnsmasq (DHCP + DNS) must be reachable on the
-    # ethernet side. `en+` is every ethernet NIC; tempest has no onboard one.
-    firewall.interfaces."en+" = {
+    # The shared profiles' dnsmasq (DHCP + DNS) must be reachable on the
+    # client side: `en+` for condividi, `wl+` for hotspot.
+    firewall.interfaces = lib.genAttrs ["en+" "wl+"] (_: {
       allowedUDPPorts = [53 67];
       allowedTCPPorts = [53];
-    };
+    });
 
     extraHosts = lib.concatMapStringsSep "\n" (host: "127.0.0.1 ${host}") devHosts;
   };
