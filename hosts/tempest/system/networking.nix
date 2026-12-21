@@ -142,6 +142,18 @@ in {
       ipv4.method = "shared";
       ipv6.method = "ignore";
     };
+    # condividi matches every ethernet NIC, which stops NM generating its usual
+    # in-memory "Wired connection 1" for one, so a NIC plugged in once
+    # condividi is loaded (a dock replugged after boot) got no DHCP at all.
+    # This is that default, made explicit.
+    networkmanager.ensureProfiles.profiles.wired = {
+      connection = {
+        id = "wired";
+        type = "ethernet";
+      };
+      ipv4.method = "auto";
+      ipv6.method = "auto";
+    };
 
     firewall.allowedTCPPorts = [];
     firewall.allowedUDPPorts = [];

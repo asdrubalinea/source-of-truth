@@ -56,6 +56,12 @@
         HELIUM=${helium}/bin/helium
         SYNCTHING_CONFIG=/persist/syncthing-config/config.xml
         FOLDER=helium
+        # Audio goes ALSA -> pipewire plugin (no libpulse), as one stream named
+        # "PipeWire ALSA [helium]" that exists only while something plays. A
+        # mute set on it once was saved by WirePlumber's restore-stream and
+        # silenced every later stream, across restarts, with nothing visible to
+        # unmute. Opt the streams out of volume/mute restore.
+        export PIPEWIRE_PROPS='{ state.restore-props = false }'
       ''
       + builtins.readFile ./helium-guard.sh;
   };

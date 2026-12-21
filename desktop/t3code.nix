@@ -80,6 +80,10 @@
       # picked by hand is left alone.
       inherit defaultTheme;
       defaultThemeSetAt = builtins.hashString "sha256" (themeJSON defaultTheme);
+      # Claude's bypassPermissions: no prompts. "auto" (Claude's auto mode)
+      # kept stopping on harmless commands. Managed rather than a default,
+      # because orchid's settings.json already held "auto".
+      defaultRuntimeMode = "full-access";
     };
     defaults = {
       defaultModelSelection = {
@@ -90,7 +94,6 @@
         instanceId = "claudeAgent";
         model = "claude-sonnet-5-5";
       };
-      defaultRuntimeMode = "auto";
       idleCompaction = "onReturn";
       autoResumeLimitedThreads = true;
       sidebarAutoSettleKeepPullRequests = true;
@@ -163,8 +166,12 @@
   arg = v: lib.escapeShellArg (builtins.toJSON v);
 in {
   # llm-agents over nixpkgs' t3code for the same reason as codex: it tracks
-  # upstream closer.
-  home.packages = [inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code-desktop];
+  # upstream closer. `t3code` is the `t3` CLI (pairing, sessions, doctor),
+  # which the desktop package does not ship.
+  home.packages = with inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}; [
+    t3code-desktop
+    t3code
+  ];
 
   # stylix's base16 fish script also sets the terminal ground (OSC 11) to the
   # rice's black, which would repaint T3's terminal over the theme. Every
