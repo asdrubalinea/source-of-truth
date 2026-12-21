@@ -80,6 +80,10 @@
       # picked by hand is left alone.
       inherit defaultTheme;
       defaultThemeSetAt = builtins.hashString "sha256" (themeJSON defaultTheme);
+      # Claude's bypassPermissions: no prompts. "auto" (Claude's auto mode)
+      # kept stopping on harmless commands. Managed rather than a default,
+      # because orchid's settings.json already held "auto".
+      defaultRuntimeMode = "full-access";
     };
     defaults = {
       defaultModelSelection = {
@@ -90,7 +94,6 @@
         instanceId = "claudeAgent";
         model = "claude-sonnet-5-5";
       };
-      defaultRuntimeMode = "auto";
       idleCompaction = "onReturn";
       autoResumeLimitedThreads = true;
       sidebarAutoSettleKeepPullRequests = true;
