@@ -18,6 +18,59 @@
   mailspring-with-keyring = pkgs.mailspring.override {
     commandLineArgs = "--password-store=gnome-libsecret";
   };
+  jdownloader = pkgs.callPackage (
+    {
+      coreutils,
+      fetchurl,
+      jdk21,
+      lib,
+      makeDesktopItem,
+      symlinkJoin,
+      writeShellApplication,
+    }: let
+      # Bootstrap JAR and checksum published in the upstream installation guide:
+      # https://support.jdownloader.org/en/knowledgebase/article/install-jdownloader-on-nas-and-embedded-devices
+      bootstrap = fetchurl {
+        url = "https://installer.jdownloader.org/JDownloader.jar";
+        sha256 = "b288c25b308e29aa203a8b1ccd5ae50ab00752a628d86c79087864aaf7d33a0d";
+      };
+
+      launcher = writeShellApplication {
+        name = "jdownloader";
+        runtimeInputs = [coreutils];
+        text = ''
+          # JDownloader updates its own JARs, so run from writable user data.
+          app_dir="''${XDG_DATA_HOME:-$HOME/.local/share}/jdownloader"
+          mkdir -p "$app_dir"
+          if [ ! -f "$app_dir/JDownloader.jar" ]; then
+            install -m 600 ${bootstrap} "$app_dir/JDownloader.jar"
+          fi
+          cd "$app_dir"
+          exec ${jdk21}/bin/java -jar "$app_dir/JDownloader.jar" "$@"
+        '';
+      };
+
+      desktopItem = makeDesktopItem {
+        name = "jdownloader";
+        desktopName = "JDownloader";
+        comment = "Download manager";
+        exec = "${launcher}/bin/jdownloader";
+        icon = "folder-download";
+        categories = ["Network" "FileTransfer"];
+        terminal = false;
+      };
+    in
+      symlinkJoin {
+        name = "jdownloader";
+        paths = [launcher desktopItem];
+        meta = {
+          description = "Download manager with automatic updates";
+          homepage = "https://jdownloader.org/";
+          mainProgram = "jdownloader";
+          platforms = lib.platforms.linux;
+        };
+      }
+  ) {};
 in {
   imports = [./cli-packages.nix ./deluge.nix];
 
@@ -51,6 +104,7 @@ in {
     postman
     proxyman # HTTP(S) intercepting proxy / inspector
     deluge # BitTorrent client (GTK, plugin-based)
+    jdownloader # download manager
     # qbittorrent # BitTorrent client
     remmina # RDP/VNC/SPICE remote desktop client
     # yt-dlp comes from ./yt-dlp.nix — the plain package cannot download from
