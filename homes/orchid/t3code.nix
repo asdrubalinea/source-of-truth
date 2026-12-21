@@ -24,9 +24,8 @@
   serverHome = "${config.home.homeDirectory}/.t3-desktop";
   appHome = "${config.home.homeDirectory}/.t3-app";
 in {
-  # `t3 auth pairing create`, `t3 auth session list`, `t3 doctor` against the
-  # server's home, which is not the default ~/.t3.
-  home.packages = [t3code];
+  # `t3` (installed by desktop/t3code.nix) against the server's home, which is
+  # not the default ~/.t3.
   home.sessionVariables.T3CODE_HOME = serverHome;
 
   # The desktop app (desktop/t3code.nix) would otherwise claim the home the
