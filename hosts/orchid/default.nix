@@ -20,6 +20,7 @@
       ./system/memory.nix
       ./system/llm.nix
       ./system/t3code.nix
+      ./system/immich.nix
       ./system/strata-exporter.nix
       ./system/tapo-exporter.nix
       ./system/govee-exporter.nix
@@ -58,7 +59,7 @@
       # Services
       ../../services/grafana/default.nix
       # ../../services/borg-backup.nix
-      # ../../services/caddy
+      ../../services/caddy # photos.irene.foo (orchid.Caddyfile), for ./system/immich.nix
       ../../services/syncthing.nix # the Helium profile, roamed with tempest (docs/helium-sync.md)
 
       # --- Filesystem + boot layer: same shape as tempest (GPT + LUKS + LVM +
