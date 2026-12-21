@@ -35,8 +35,8 @@
           (old.postPatch or "")
           + ''
             substituteInPlace src/shell/bar/widgets/workspaces_widget.cpp \
-              --replace-fail 'label = std::to_string(workspace.index);' \
-                'label = workspace.index <= 10 ? std::string(1, "QWERTYUIOP"[workspace.index - 1]) : std::to_string(workspace.index);'
+              --replace-fail 'label = std::to_string(*workspace.index);' \
+                'label = *workspace.index >= 1 && *workspace.index <= 10 ? std::string(1, "QWERTYUIOP"[*workspace.index - 1]) : std::to_string(*workspace.index);'
           '';
       });
 
