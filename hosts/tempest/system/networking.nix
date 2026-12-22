@@ -46,6 +46,13 @@
     [devDomain]
     ++ map (sub: "${sub}.${devDomain}") (devServices ++ devWorkspaces);
 in {
+  # Regdomain for the hotspot's 5 GHz AP (see the hotspot profile below).
+  # Ch 36 is non-DFS across the EU, so IT stays valid on the road there.
+  hardware.wirelessRegulatoryDatabase = true;
+  boot.extraModprobeConfig = ''
+    options cfg80211 ieee80211_regdom="IT"
+  '';
+
   # LocalSend — AirDrop-style LAN file sharing. openFirewall handles TCP+UDP 53317.
   programs.localsend = {
     enable = true;
@@ -157,8 +164,12 @@ in {
     # The other direction: share the ethernet uplink as a wifi hotspot,
     # `nmcli con up hotspot`. WPA2 with the PSK kept out of this public repo
     # (a hashed PSK is the key itself) in /persist/secrets/hotspot.env, root
-    # 0600, as HOTSPOT_PSK='...'. Pinned to 2.4 GHz ch 6 so every phone sees
-    # it. autoconnect off: it takes the wifi card away from client mode.
+    # 0600, as HOTSPOT_PSK='...'. 5 GHz ch 36: on 2.4 GHz the MT7925 AP
+    # crawled (5.5 Mbit/s up, thousands of retries, iPhone dropping it as
+    # "no internet"); on 36 it does ~73 Mbit/s up with 0 failures. Needs a
+    # real regdomain (boot.extraModprobeConfig at the top) since "00/world"
+    # marks all of 5 GHz no-IR, i.e. no AP. autoconnect off: it takes the
+    # wifi card away from client mode.
     networkmanager.ensureProfiles.environmentFiles = ["/persist/secrets/hotspot.env"];
     networkmanager.ensureProfiles.profiles.hotspot = {
       connection = {
@@ -170,8 +181,8 @@ in {
       wifi = {
         mode = "ap";
         ssid = "Bluey";
-        band = "bg";
-        channel = 6;
+        band = "a";
+        channel = 36;
       };
       wifi-security = {
         key-mgmt = "wpa-psk";
