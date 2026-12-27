@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Publish Strata's GET /metrics as Prometheus text for the node-exporter textfile collector.
 
-Strata (the LLM server in /persist/strata, run as the `strata-trial` unit inside the
-`strata` distrobox) answers GET /metrics with JSON: the engine's facts, what it is doing
+Strata (the LLM server, strata.service in strata.nix) answers GET /metrics with JSON: the engine's facts, what it is doing
 right now, the last requests and running totals. node-exporter's textfile collector only
 reads Prometheus text files, so this loop polls the JSON every few seconds and rewrites
 <dir>/strata.prom atomically. Nothing but the standard library, no Strata import.

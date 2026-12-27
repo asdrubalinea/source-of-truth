@@ -19,6 +19,7 @@
       ./system/virtualization.nix
       ./system/memory.nix
       ./system/llm.nix
+      ./system/strata.nix
       ./system/t3code.nix
       ./system/immich.nix
       ./system/strata-exporter.nix

@@ -1,6 +1,5 @@
 {pkgs, ...}: {
-  # Strata's tokens/s on Grafana. The LLM server (/persist/strata, the
-  # `strata-trial` unit inside the `strata` distrobox; not managed by this tree)
+  # Strata's tokens/s on Grafana. The LLM server (strata.service, see strata.nix)
   # answers GET /metrics with JSON. strata-exporter.py polls it every 5 s and
   # rewrites strata.prom in the node-exporter textfile directory that
   # services/grafana/default.nix sets up, so the series ride the existing

@@ -1,10 +1,9 @@
 # Strata on orchid: a trial of Qwen3.8-Flash-Next beside llama.cpp
 
-**Status: paused 2026-10-05. Installed by hand under `/persist/strata`, not in
-the flake. The first run ran orchid out of RAM before any benchmark; nothing in
-`hosts/orchid/system/llm.nix` changed. Next step is the memory-budget test
-below. Delete this file, `/persist/strata` and the `strata` distrobox if the
-trial is dropped.**
+**Status: superseded 2026-12-27. Strata now runs natively as `strata.service`
+(`hosts/orchid/system/strata.nix`), started by hand, without the `strata`
+distrobox. Everything below is the October trial, kept as history; the commands
+no longer apply. Later results are in `/persist/strata/JOURNAL.md`.**
 
 ## Why
 
