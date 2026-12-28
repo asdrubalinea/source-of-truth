@@ -67,6 +67,8 @@ in {
   # the card's own fans at 36 %.
   # 2026-12-05: trying -50 mV for games only (Strata, the workload that hung at
   # -100, is stopped). Revert to 0 at the first gfx ring timeout or mode1 reset.
+  # 2026-12-27: back to 0. Strata runs again and hung the MES queues while reading a
+  # prompt at -50, with two mode1 resets. Any undervolt and Strata do not mix.
   services.lact.settings = {
     version = 7;
     daemon = {
@@ -78,7 +80,7 @@ in {
     gpus."1002:7550-1458:2424-0000:03:00.0" = {
       fan_control_enabled = false;
       power_cap = 330.0;
-      voltage_offset = -50;
+      voltage_offset = 0;
     };
     current_profile = null;
     auto_switch_profiles = false;
