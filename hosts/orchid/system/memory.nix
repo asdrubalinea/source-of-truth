@@ -7,7 +7,7 @@
   # top.
 
   # Cold anonymous pages compress in-RAM instead of hitting the LUKS-encrypted
-  # disk swap. The 16 GiB swap LV (disks/orchid.nix) stays as lower-priority
+  # disk swap. The 64 GiB swap LV (disks/orchid.nix) stays as lower-priority
   # overflow. The experts are read on every token, so they stay hot and never
   # become candidates.
   zramSwap = {

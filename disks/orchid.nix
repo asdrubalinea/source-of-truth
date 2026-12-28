@@ -13,7 +13,7 @@
   #   └── luks   (100%, LUKS2)         → "crypt"  (--sector-size 4096)
   #         └── LVM PV → VG "pool"
   #               ├── root (95%)       → zpool "rpool"
-  #               └── swap (16G)       plain LV, overflow only
+  #               └── swap (64G)       plain LV, overflow only
   #
   # Fixed at install time; none of it can change without reformatting. LUKS
   # rather than ZFS-native encryption so TPM2 auto-unlock works as on tempest —
@@ -103,7 +103,7 @@
           #
           # COUPLING: root is created before swap (alphabetical LV order), so
           # swap must fit in that ~5% — this layout needs a drive of at least
-          # ~320G, and fails loudly with "insufficient free space" otherwise.
+          # ~1.3T, and fails loudly with "insufficient free space" otherwise.
           root = {
             size = "95%";
             content = {
@@ -115,10 +115,10 @@
           # Plain LV, NEVER a zvol (that deadlocks under memory pressure).
           # Overflow only, NOT sized for hibernation: a ZFS root forces
           # `nohibernate`, and with 64 GiB of RAM "swap >= RAM" buys nothing.
-          # 16G is a cushion for a runaway build; grow it into the VG headroom
-          # above if it is ever actually consumed.
+          # 64G (16G until 2026-12-27) so a frozen desktop session, up to ~32 GiB,
+          # can be pushed out at night while Strata locks ~47 GiB of RAM.
           swap = {
-            size = "16G";
+            size = "64G";
             content = {
               type = "swap";
             };

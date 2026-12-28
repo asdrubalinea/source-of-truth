@@ -36,7 +36,7 @@ in {
   # earlyoom: SIGTERM the biggest memory hog before the box livelocks. Same
   # thresholds as tempest (hosts/tempest/system/services.nix has the reasoning,
   # and system/memory.nix there the MemAvailable trap): decide on RAM alone, at
-  # <5% available — the 16 GiB swap LV is overflow, not a cushion to thrash into.
+  # <5% available — the 64 GiB swap LV is overflow, not a cushion to thrash into.
   services.earlyoom = {
     enable = true;
     freeMemThreshold = 5;

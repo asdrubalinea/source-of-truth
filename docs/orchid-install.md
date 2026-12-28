@@ -86,8 +86,8 @@ has only a non-existent placeholder device).
 or the first boot drops to an initrd emergency shell
 (`boot.zfs.forceImportRoot = false`, `modules/zfs-on-luks.nix`).
 
-The layout needs a drive of **≥ ~320G**: `root` takes 95% of the VG before the
-16G `swap` LV is carved, so a small drive fails the format with "insufficient
+The layout needs a drive of **≥ ~1.3T**: `root` takes 95% of the VG before the
+64G `swap` LV is carved, so a small drive fails the format with "insufficient
 free space".
 
 ---

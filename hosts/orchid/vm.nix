@@ -27,11 +27,11 @@
   # import the pool and run the services.
   disko.memSize = 4096;
 
-  # Alphabetical LV order puts `root` (95%FREE) before `swap` (16 GiB), so swap
-  # must fit in the remaining 5% — the disk has to be ≳ 320 GiB or the format
+  # Alphabetical LV order puts `root` (95%FREE) before `swap` (64 GiB), so swap
+  # must fit in the remaining 5% — the disk has to be ≳ 1.3 TiB or the format
   # fails with "insufficient free space". qcow2 is sparse, so this is only a
   # logical ceiling. Used ONLY by the image builder.
-  disko.devices.disk.main.imageSize = "512G";
+  disko.devices.disk.main.imageSize = "1536G";
 
   # The QEMU/virtualisation options only exist inside the eval that disko extends
   # with qemu-vm.nix for `vmWithDisko`, so guest tuning has to be routed through
