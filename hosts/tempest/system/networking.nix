@@ -202,7 +202,15 @@ in {
     firewall.interfaces = lib.genAttrs ["en+" "wl+"] (_: {
       allowedUDPPorts = [53 67];
       allowedTCPPorts = [53];
-    });
+    }) // {
+      # mosh (environment.nix), tailnet only.
+      tailscale0.allowedUDPPortRanges = [
+        {
+          from = 60000;
+          to = 61000;
+        }
+      ];
+    };
 
     extraHosts = lib.concatMapStringsSep "\n" (host: "127.0.0.1 ${host}") devHosts;
   };
