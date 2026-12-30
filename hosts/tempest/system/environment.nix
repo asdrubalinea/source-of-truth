@@ -48,6 +48,11 @@
   };
 
   programs = {
+    # Its UDP ports are opened on tailscale0 only, in networking.nix.
+    mosh = {
+      enable = true;
+      openFirewall = false;
+    };
     mtr.enable = true;
 
     # A Remote Play client of orchid (see orchid's gaming.nix); the open ports
